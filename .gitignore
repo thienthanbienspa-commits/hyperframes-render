@@ -1,0 +1,7 @@
+node_modules/
+renders/
+.hyperframes/
+.thumbnails/
+.claude/
+.DS_Store
+*.log

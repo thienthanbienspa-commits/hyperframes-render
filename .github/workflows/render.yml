@@ -1,0 +1,52 @@
+name: render-video
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Check environment
+        run: npx hyperframes doctor
+
+      - name: Check composition
+        run: npm run check
+
+      - name: Capture frames
+        run: npm run snapshot
+
+      - name: Render
+        run: npm run render
+
+      - name: Verify MP4
+        run: |
+          ls -lh renders/*.mp4
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 renders/*.mp4
+
+      - name: Upload video + frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-render
+          path: |
+            renders
+            **/contact-sheet.jpg
+            .hyperframes/artifacts/snapshots/**/*.png
+          if-no-files-found: warn
+          retention-days: 30

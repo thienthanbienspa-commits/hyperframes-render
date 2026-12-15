@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hyperframes-render — Hướng dẫn cho agent</title>
+  <meta name="description" content="Hướng dẫn cho agent: tạo và render video HyperFrames bằng GitHub Actions, không cần GPU trên máy bạn.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Chuyển đến nội dung</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">◈</span> hyperframes-render</a>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="#toc">Mục lục</a>
+      <a href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/AGENTS.md">AGENTS.md</a>
+      <a href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/README.md">README</a>
+      <a href="https://github.com/thienthanbienspa-commits/hyperframes-render/actions">Actions</a>
+    </nav>
+    <a class="btn btn-small" href="https://github.com/thienthanbienspa-commits/hyperframes-render">Repo</a>
+  </div>
+</header>
+
+<main id="content">
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Hướng dẫn cho agent · HyperFrames + GitHub Actions</p>
+      <h1>Tạo video HTML/GSAP bằng CI, không cần GPU trên máy bạn.</h1>
+      <p class="lede">Repo <strong>hyperframes-render</strong> render video HyperFrames 0.10.29 (1920×1080, 10 giây, 30fps) trên GitHub Actions. Sửa HTML → push <code>main</code> → CI render MP4 và upload artifact. Agent khác chỉ cần đọc <code>AGENTS.md</code> rồi làm theo luồng ở dưới.</p>
+      <ul class="badges" aria-label="Thông tin repo">
+        <li class="badge">Public repo</li>
+        <li class="badge">Pinned 0.10.29</li>
+        <li class="badge">1920×1080 · 10s · 30fps</li>
+        <li class="badge">Runner không GPU</li>
+      </ul>
+      <div class="quickstart">
+        <div class="quickstart-top">
+          <span>Quick start</span>
+          <button class="copy" type="button" data-copy-target="quickstart">Copy</button>
+        </div>
+<pre><code id="quickstart">npm ci
+npm run check
+npm run snapshot
+npm run render</code></pre>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/AGENTS.md">Đọc AGENTS.md</a>
+        <a class="btn" href="https://github.com/thienthanbienspa-commits/hyperframes-render/actions">Xem Actions</a>
+        <a class="btn btn-ghost" href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/README.md">README</a>
+      </div>
+    </div>
+  </section>
+
+  <article class="article">
+{{body}}
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p><strong>hyperframes-render</strong> · hướng dẫn cho agent · trang này sinh từ <code>AGENTS.md</code> bằng <code>tools/build_site.py</code>.</p>
+    <p>Repo public · không commit secret · runner GitHub-hosted không có GPU.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

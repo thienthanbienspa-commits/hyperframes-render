@@ -2,6 +2,8 @@
 
 Render video HyperFrames bằng GitHub Actions. Sửa nội dung → push lên `main` → CI render MP4 và upload artifact.
 
+**Trang web:** https://thienthanbienspa-commits.github.io/hyperframes-render/ (nội dung đồng bộ với `AGENTS.md`)
+
 ## Đọc trước
 
 - **`AGENTS.md`** — hướng dẫn đầy đủ cho agent: quy tắc render, lệnh local/CI, đổi duration/resolution, troubleshooting, checklist.

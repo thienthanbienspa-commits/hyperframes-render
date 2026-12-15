@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hyperframes-render — Hướng dẫn cho agent</title>
+  <meta name="description" content="Hướng dẫn cho agent: tạo và render video HyperFrames bằng GitHub Actions, không cần GPU trên máy bạn.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Chuyển đến nội dung</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">◈</span> hyperframes-render</a>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="#toc">Mục lục</a>
+      <a href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/AGENTS.md">AGENTS.md</a>
+      <a href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/README.md">README</a>
+      <a href="https://github.com/thienthanbienspa-commits/hyperframes-render/actions">Actions</a>
+    </nav>
+    <a class="btn btn-small" href="https://github.com/thienthanbienspa-commits/hyperframes-render">Repo</a>
+  </div>
+</header>
+
+<main id="content">
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Hướng dẫn cho agent · HyperFrames + GitHub Actions</p>
+      <h1>Tạo video HTML/GSAP bằng CI, không cần GPU trên máy bạn.</h1>
+      <p class="lede">Repo <strong>hyperframes-render</strong> render video HyperFrames 0.10.29 (1920×1080, 10 giây, 30fps) trên GitHub Actions. Sửa HTML → push <code>main</code> → CI render MP4 và upload artifact. Agent khác chỉ cần đọc <code>AGENTS.md</code> rồi làm theo luồng ở dưới.</p>
+      <ul class="badges" aria-label="Thông tin repo">
+        <li class="badge">Public repo</li>
+        <li class="badge">Pinned 0.10.29</li>
+        <li class="badge">1920×1080 · 10s · 30fps</li>
+        <li class="badge">Runner không GPU</li>
+      </ul>
+      <div class="quickstart">
+        <div class="quickstart-top">
+          <span>Quick start</span>
+          <button class="copy" type="button" data-copy-target="quickstart">Copy</button>
+        </div>
+<pre><code id="quickstart">npm ci
+npm run check
+npm run snapshot
+npm run render</code></pre>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/AGENTS.md">Đọc AGENTS.md</a>
+        <a class="btn" href="https://github.com/thienthanbienspa-commits/hyperframes-render/actions">Xem Actions</a>
+        <a class="btn btn-ghost" href="https://github.com/thienthanbienspa-commits/hyperframes-render/blob/main/README.md">README</a>
+      </div>
+    </div>
+  </section>
+
+  <article class="article">
+<div class="toc" id="toc">
+<ul>
+<li><a href="#1-repo-nay-la-gi">1. Repo này là gì</a></li>
+<li><a href="#2-luong-chuan-cho-agent">2. Luồng chuẩn cho agent</a></li>
+<li><a href="#3-quy-tac-render-bat-buoc">3. Quy tắc render (bắt buộc)</a></li>
+<li><a href="#4-oi-o-dai-resolution">4. Đổi độ dài / resolution</a></li>
+<li><a href="#5-ci">5. CI</a></li>
+<li><a href="#6-xu-ly-su-co-ci">6. Xử lý sự cố CI</a></li>
+<li><a href="#7-checklist-truoc-khi-push">7. Checklist trước khi push</a></li>
+<li><a href="#8-tao-video-moi">8. Tạo video mới</a></li>
+</ul>
+</div>
+<p>Đọc file này trước khi sửa repo. Mục tiêu: agent tạo/sửa video HyperFrames và để GitHub Actions render MP4 mà không phá pipeline.</p>
+<h2 id="1-repo-nay-la-gi">1. Repo này là gì</h2>
+<ul>
+<li>Project HyperFrames <code>0.10.29</code>, canvas <strong>1920x1080, 10 giây, 30fps</strong>.</li>
+<li><code>index.html</code>: root composition <code>master</code> (10s) mount sub-composition <code>main</code> từ <code>compositions/main.html</code>; timeline <code>master</code> chỉ có drift nền nhẹ 0–9.5s để composition không bị báo "static".</li>
+<li><code>compositions/main.html</code>: scene <code>#main-scene</code> (<code>class="clip"</code>, 0–10s) + timeline <code>main</code> (text/bar chạy 0.4–8.0s).</li>
+<li>Tài nguyên runtime local: <code>vendor/gsap.min.js</code>, <code>assets/fonts/BeVietnamPro-*.ttf</code>. Không load CDN.</li>
+<li><code>package.json</code> + <code>package-lock.json</code>: pin <code>hyperframes@0.10.29</code>. Không dùng <code>@latest</code>.</li>
+<li><code>.github/workflows/render.yml</code>: CI render/upload.</li>
+<li>Không commit: <code>renders/</code>, <code>node_modules/</code>, <code>.hyperframes/</code>.</li>
+</ul>
+<h2 id="2-luong-chuan-cho-agent">2. Luồng chuẩn cho agent</h2>
+<ol>
+<li>Sửa nội dung/thời gian trong <code>compositions/main.html</code> (markup + timeline). Chỉ sửa <code>index.html</code> khi cần đổi root, duration, resolution hoặc mount.</li>
+<li>Chạy <code>npm run check</code> — phải <strong>0 error, 0 warning</strong> (chỉ <code>audio_none</code> là info, không phải lỗi).</li>
+<li>Chạy <code>npm run snapshot</code> (mặc định <code>--at 1,4,7</code>) và xem <code>contact-sheet.jpg</code>/frame trước khi render. Lỗi layout/motion phải sửa trước.</li>
+<li>Chạy <code>npm run render</code>; kiểm tra MP4 bằng <code>ffprobe</code>: duration/resolution/codec khớp.</li>
+<li>Commit + push lên <code>main</code>, hoặc Actions → <strong>Run workflow</strong>.</li>
+<li>Xem CI xanh; tải artifact <code>hyperframes-render</code> và ffprobe lại nếu cần.</li>
+</ol>
+<p>Lệnh local:</p>
+<pre><code class="language-bash">npm ci
+npm run check
+npm run snapshot          # = hyperframes snapshot --at 1,4,7
+npm run render
+ffprobe -v error -show_entries format=duration,size \
+  -show_entries stream=codec_name,width,height,r_frame_rate \
+  -of default=nw=1 &quot;$(ls -t renders/*.mp4 | head -1)&quot;
+</code></pre>
+<ul>
+<li>Render 10s/1080p30 trên máy này ~20s; video ~80s có thể ~6 phút. Dùng timeout dài/background cho video dài.</li>
+<li>Report check: <code>.hyperframes/artifacts/checks/&lt;id&gt;.json</code>; frame: <code>.hyperframes/artifacts/snapshots/&lt;id&gt;/</code>.</li>
+<li><code>renders/</code>, <code>node_modules/</code>, <code>.hyperframes/</code> nằm trong <code>.gitignore</code>, không commit.</li>
+</ul>
+<h2 id="3-quy-tac-render-bat-buoc">3. Quy tắc render (bắt buộc)</h2>
+<ol>
+<li>Root: <code>&lt;div id="root" data-composition-id="master" data-start="0" data-duration="10" data-width="1920" data-height="1080"&gt;</code>. Sub-composition mount bằng <code>data-composition-src</code>:
+   ```html
+ <br />
+<div id="main-comp" data-composition-id="main"
+        data-composition-src="compositions/main.html"
+        data-start="0" data-duration="10" data-track-index="0"></div></li>
+</ol>
+<p><code>2. Mỗi element có thời điểm phải có `data-start` **và** `data-duration`. Cảnh full-frame dùng `class="clip"`; overlay dùng `clip` full-frame có child style riêng.
+3. Mỗi composition đăng ký đúng một paused timeline:</code>js
+   window.__timelines = window.__timelines || {};
+   window.__timelines["main"] = gsap.timeline({ paused: true });
+   // ...tl.from(...)...
+   window.__timelines["main"] = tl;
+   tl.seek(0);
+   <code>``
+   Timeline con tự thêm vào root phải **không** paused (paused child không tiến khi root seek). Hiện tại</code>master<code>là timeline rỗng/drift nền;</code>main<code>là timeline scene.
+4. Chỉ logic deterministic: không</code>Date.now()<code>,</code>Math.random()<code>, network fetch, CSS keyframes/transition. GSAP được; mọi thứ phải seek-safe.
+5. Text ≥ 28px, tương phản WCAG AA, id ổn định cho edit target. Tránh dead stretch &gt; 3s nếu không cố ý; nếu cố ý dùng</code>data-hold<code>trên element. Hiện</code>master<code>có drift nền 0–9.5s; đừng xóa hẳn nếu chưa có motion khác trải dài.
+6. Video/audio:</code><video data-has-audio="true"><code>**không**</code>muted<code>để giữ audio; b-roll im lặng thì</code>muted<code>; nhạc/voiceover dùng</code><audio><code>với</code>data-start<code>/</code>data-duration<code>. Repo hiện không audio (</code>audio_none<code>là info).
+7. Sub-composition:</code>data-composition-src="compositions/file.html"<code>; root chỉ build từ sub-comp. Nếu lint báo</code>nested_structure_needs_subcomposition<code>, chuyển scene vào sub-comp (đã làm với</code>main`) rồi mount; nếu vẫn còn, flatten hoặc thêm id.
+8. Vendor toàn bộ runtime asset (GSAP, font, video/ảnh). Không CDN; giữ license/notice; không secret trong repo.</p>
+<h2 id="4-oi-o-dai-resolution">4. Đổi độ dài / resolution</h2>
+<ul>
+<li>Đổi duration: sửa <code>data-duration</code> ở <strong>3 chỗ</strong> — <code>index.html</code> <code>#root</code>, <code>index.html</code> <code>#main-comp</code>, <code>compositions/main.html</code> <code>data-duration</code> — giữ bằng nhau. Sửa timing timeline để không vượt duration; cập nhật <code>package.json</code> script <code>snapshot</code> (<code>--at ...</code>) cho khớp.</li>
+<li>Đổi resolution: sửa CSS <code>html, body</code> + <code>#root</code> và <code>data-width</code>/<code>data-height</code> ở <code>#root</code>, <code>#main-comp</code>, sub-comp; rồi check lại text/caption (ký tự/line height có thể tràn).</li>
+<li>Nếu thêm scene thứ 2: tạo <code>compositions/&lt;id&gt;.html</code> (template + timeline paused), mount trong root bằng <code>data-composition-id/src/data-start/data-duration/data-track-index</code>; giữ root có motion hoặc dùng <code>data-hold</code> cho cảnh cố ý.</li>
+</ul>
+<h2 id="5-ci">5. CI</h2>
+<ul>
+<li>Trigger: push <code>main</code> (skip doc-only <code>AGENTS.md</code>/<code>README.md</code> do <code>paths-ignore</code>) hoặc Actions → <strong>Run workflow</strong> (<code>workflow_dispatch</code>).</li>
+<li>Job <code>ubuntu-latest</code>, <code>timeout-minutes: 30</code>, concurrency cancel theo ref.</li>
+<li>Steps: checkout → Node 22 + npm cache → <code>npm ci</code> → cài <code>ffmpeg</code> (runner không đảm bảo) → <code>hyperframes doctor</code> → <code>npm run check</code> → <code>npm run snapshot</code> → <code>npm run render</code> → <code>ffprobe</code> verify → upload artifact <code>hyperframes-render</code> (30 ngày).</li>
+<li>Artifact gồm: <code>renders/*.mp4</code>, <code>**/contact-sheet.jpg</code>, <code>.hyperframes/artifacts/snapshots/**/*.png</code>.</li>
+<li>Runner GitHub-hosted: 4 vCPU/16GB, <strong>không GPU</strong>; HTML/CSS/GSAP CPU ổn. Cần GPU/ML thì phải cloud GPU/self-hosted. Repo public miễn phí phút; private dùng quota.</li>
+<li>Video ~10s CI ~1 phút; ~80s ~6 phút. Timeout 30 phút; video dài cần tăng timeout hoặc tách job.</li>
+</ul>
+<h3 id="tai-artifact">Tải artifact</h3>
+<pre><code class="language-bash">gh run list --limit 1 --json databaseId,conclusion
+gh run watch &lt;run-id&gt; --exit-status --interval 20
+gh run download &lt;run-id&gt; -n hyperframes-render -D &lt;dir&gt;
+ffprobe -v error -show_entries format=duration,size \
+  -show_entries stream=codec_name,width,height,r_frame_rate \
+  -of default=nw=1 &lt;dir&gt;/renders/*.mp4
+</code></pre>
+<p>Nếu <code>gh run download</code> treo, dùng Actions UI/API; step <strong>Verify MP4</strong> trong run đã chứng minh file hợp lệ trên runner.</p>
+<h2 id="6-xu-ly-su-co-ci">6. Xử lý sự cố CI</h2>
+<table>
+<thead>
+<tr>
+<th>Triệu chứng</th>
+<th>Nguyên nhân</th>
+<th>Sửa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fail ở bước ffmpeg/render</td>
+<td>Runner thiếu ffmpeg</td>
+<td>Workflow đã cài qua <code>apt</code>; không bỏ bước này</td>
+</tr>
+<tr>
+<td><code>npm ci</code> lỗi EUSAGE</td>
+<td><code>package-lock.json</code> không khớp <code>package.json</code></td>
+<td><code>npm install</code>, commit lock</td>
+</tr>
+<tr>
+<td>Asset 404 / output không ổn định</td>
+<td>CDN hoặc đường dẫn sai</td>
+<td>Vendor local, đường dẫn tương đối</td>
+</tr>
+<tr>
+<td>Lint <code>nested_structure_needs_subcomposition</code></td>
+<td>Scene nằm lồng trong timeline root</td>
+<td>Chuyển scene sang sub-comp + mount</td>
+</tr>
+<tr>
+<td>Craft <code>dead_stretch</code></td>
+<td>Không có motion &gt; 3s</td>
+<td>Thêm motion hoặc <code>data-hold</code> nếu cố ý</td>
+</tr>
+<tr>
+<td>Check xanh nhưng render trắng/static</td>
+<td>Timeline id/duration không khớp, sub-comp không mount, timeline không paused/registered</td>
+<td>Kiểm tra snapshot ở mốc đầu/giữa/cuối</td>
+</tr>
+<tr>
+<td>Artifact rỗng</td>
+<td>Snapshot/upload glob sai</td>
+<td>Chạy <code>npm run snapshot</code>, kiểm tra path upload</td>
+</tr>
+<tr>
+<td>ffprobe không stream</td>
+<td>Render fail/output rỗng</td>
+<td>Đọc log step Render, không đoán</td>
+</tr>
+</tbody>
+</table>
+<p>Chỉ sửa nguyên nhân fail; không push lại bằng cách đổi step chỉ để "qua".</p>
+<h2 id="7-checklist-truoc-khi-push">7. Checklist trước khi push</h2>
+<ul>
+<li>[ ] <code>npm run check</code>: 0 error, 0 warning có substance (<code>audio_none</code> info được chấp nhận).</li>
+<li>[ ] <code>npm run render</code>: MP4 duration/resolution khớp; <code>ffprobe</code> OK.</li>
+<li>[ ] Tài nguyên local, không CDN; font/GSAP vendored; không secret/API key.</li>
+<li>[ ] Không commit <code>renders/</code>, <code>node_modules/</code>, <code>.hyperframes/</code>.</li>
+<li>[ ] CI xanh; artifact tải/ffprobe OK.</li>
+</ul>
+<h2 id="8-tao-video-moi">8. Tạo video mới</h2>
+<ol>
+<li>Sửa text/timing trong <code>compositions/main.html</code>: <code>.overline</code>, <code>h1</code>, <code>.sub</code>, <code>.footer</code>, selector <code>.overline</code>/<code>h1</code>/<code>.sub</code>/<code>.bar i</code> trong timeline.</li>
+<li>Đổi duration/resolution nếu cần (mục 4).</li>
+<li>Thêm asset vào <code>assets/</code>; tham chiếu đường dẫn tương đối; font/GSAP phải local.</li>
+<li><code>check</code> → <code>snapshot</code> → xem contact sheet → <code>render</code>; sửa layout/motion trước khi push.</li>
+<li>Commit/push <code>main</code>; CI render; tải artifact <code>hyperframes-render</code>.</li>
+</ol>
+<p>Project mới hoàn toàn có thể dùng repo này làm template, hoặc:</p>
+<pre><code class="language-bash">npx --yes hyperframes@0.10.29 init &lt;name&gt; --example blank \
+  --resolution 1080p --non-interactive --skip-skills
+</code></pre>
+<p>Sau đó vendor GSAP/font, copy workflow, pin version, và làm lại checklist ở trên. Không trộn engine: repo HyperFrames không được gọi renderer Rust fframes/Manim.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p><strong>hyperframes-render</strong> · hướng dẫn cho agent · trang này sinh từ <code>AGENTS.md</code> bằng <code>tools/build_site.py</code>.</p>
+    <p>Repo public · không commit secret · runner GitHub-hosted không có GPU.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

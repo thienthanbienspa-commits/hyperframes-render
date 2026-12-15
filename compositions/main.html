@@ -1,0 +1,31 @@
+<template id="main-template">
+  <div
+    data-composition-id="main"
+    data-width="1920"
+    data-height="1080"
+    data-duration="10"
+  >
+    <div id="main-scene" class="clip" data-start="0" data-duration="10" data-track-index="0">
+      <div class="stage">
+        <div class="overline">HyperFrames · Render pipeline</div>
+        <h1>Tạo video<br />bằng HTML</h1>
+        <div class="sub">Sửa index.html → push → GitHub Actions tự render</div>
+        <div class="bar"><i></i></div>
+      </div>
+      <div class="footer">Edit → Push → Render</div>
+    </div>
+  </div>
+</template>
+
+<script>
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+
+  tl.from(".overline", { opacity: 0, y: 12, duration: 0.6, ease: "power2.out" }, 0.4)
+    .from("h1", { opacity: 0, y: 28, duration: 0.8, ease: "power3.out" }, 0.6)
+    .from(".sub", { opacity: 0, y: 12, duration: 0.6, ease: "power2.out" }, 1.7)
+    .from(".bar i", { scaleX: 0, duration: 5.6, ease: "power2.out" }, 2.4);
+
+  window.__timelines["main"] = tl;
+  tl.seek(0);
+</script>

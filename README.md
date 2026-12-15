@@ -4,6 +4,12 @@ Render video HyperFrames bằng GitHub Actions. Sửa nội dung → push lên `
 
 **Trang web:** https://thienthanbienspa-commits.github.io/hyperframes-render/ (nội dung đồng bộ với `AGENTS.md`)
 
+## Harness² loop
+
+- Xem `HARNESS_LIBRARY.md`: Propose–Probe–Compose, library entry, loop log, option bị reject.
+- Probe: `python3 tools/video_harness_eval.py` (full: check + docs + render/ffprobe) hoặc `--quick` (check + docs).
+- Skill Hermes `harness2-loop` áp dụng nguyên lý này; `hyperframes-video-edit` và `hyperframes-video-github-actions` cho chi tiết video/CI.
+
 ## Đọc trước
 
 - **`AGENTS.md`** — hướng dẫn đầy đủ cho agent: quy tắc render, lệnh local/CI, đổi duration/resolution, troubleshooting, checklist.

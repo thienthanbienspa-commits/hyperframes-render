@@ -7,6 +7,8 @@ on:
       - "AGENTS.md"
       - "README.md"
       - "docs/"
+      - "HARNESS_LIBRARY.md"
+      - "tools/video_harness_eval.py"
   workflow_dispatch:
 
 permissions:

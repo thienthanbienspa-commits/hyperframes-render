@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = {'hook': 70, 'idea_1': 90, 'idea_2': 90, 'cta': 90, 'website': 60}
+DEFAULTS = {'label_1': 'GÓC NHÌN', 'label_2': '01 / KHÁM PHÁ', 'label_3': '02 / KẾT NỐI', 'label_4': 'HÀNH TRÌNH PHÁT TRIỂN', 'sub_1': 'Một góc nhìn để cùng suy ngẫm.', 'sub_2': 'Bắt đầu từ những điều gần gũi.', 'sub_3': 'Từng bước tạo nên thay đổi.', 'sub_4': 'Cùng tìm hiểu thêm.'}
+VISUALS = ('compass', 'self', 'team', 'growth')
 
 def main():
     parser = argparse.ArgumentParser()
@@ -19,7 +21,10 @@ def main():
     data = json.loads(Path(args.job).read_text(encoding='utf-8'))
     if data.get('version') != 1:
         raise ValueError('unsupported job version')
-    for key, limit in FIELDS.items():
+    for key, value in DEFAULTS.items():
+        data.setdefault(key, value)
+    limits = {**FIELDS, **{key: 75 if key.startswith('sub_') else 40 for key in DEFAULTS}}
+    for key, limit in limits.items():
         value = data.get(key)
         if not isinstance(value, str) or not value.strip() or len(value) > limit or any(ord(c) < 32 and c != '\n' for c in value):
             raise ValueError(f'invalid {key}: expected 1–{limit} characters')
@@ -27,6 +32,9 @@ def main():
             raise ValueError(f'{key}: line too long (max 36 characters)')
     if not re.fullmatch(r'[a-zA-Z0-9.-]+', data['website']):
         raise ValueError('website must be a domain, without a URL or path')
+    visual_choices = data.get('visuals', list(VISUALS))
+    if not isinstance(visual_choices, list) or len(visual_choices) != 4 or any(x not in VISUALS for x in visual_choices):
+        raise ValueError('visuals must contain four approved visual IDs')
     logo = Path(args.logo)
     if not logo.is_file() or logo.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError('logo must be an existing PNG')
@@ -34,17 +42,17 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     assets = output / 'assets'
     assets.mkdir(exist_ok=True)
-    (output / 'compositions').mkdir(exist_ok=True)
     for source, dest in [(logo, 'logo.png'), (ROOT/'assets/fonts/BeVietnamPro-Regular.ttf','regular.ttf'), (ROOT/'assets/fonts/BeVietnamPro-Bold.ttf','bold.ttf'), (ROOT/'vendor/gsap.min.js','gsap.min.js')]:
         shutil.copyfile(source, assets/dest)
-    for name in ('index.html','main.html'):
-        template = (ROOT/'shorts/templates'/name).read_text(encoding='utf-8')
-        for key in FIELDS:
-            template = template.replace('{{'+key+'}}', html.escape(data[key], quote=True))
-        if re.search(r'\{\{\w+\}\}', template):
-            raise ValueError('unresolved template field')
-        target = output / name if name == 'index.html' else output / 'compositions' / name
-        target.write_text(template, encoding='utf-8')
+    template = (ROOT/'shorts/templates/index.html').read_text(encoding='utf-8')
+    for key in limits:
+        template = template.replace('{{'+key+'}}', html.escape(data[key], quote=True))
+    for index, visual in enumerate(visual_choices, start=1):
+        svg = (ROOT/'shorts/visuals'/f'{visual}.svg').read_text(encoding='utf-8')
+        template = template.replace('{{visual_'+str(index)+'}}', svg)
+    if re.search(r'\{\{\w+\}\}', template):
+        raise ValueError('unresolved template field')
+    (output/'index.html').write_text(template, encoding='utf-8')
     print(f'Built {output} from {args.job}')
 
 if __name__ == '__main__':

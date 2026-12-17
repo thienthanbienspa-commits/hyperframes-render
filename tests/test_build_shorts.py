@@ -14,10 +14,12 @@ class ShortsBuilderTest(unittest.TestCase):
     def test_escapes_html_and_rejects_invalid_job(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
-            for name in ['shorts/templates','assets/fonts','vendor']:
+            for name in ['shorts/templates','shorts/visuals','assets/fonts','vendor']:
                 (root/name).mkdir(parents=True)
             for name in ['index.html','main.html']:
                 (root/'shorts/templates'/name).write_text('{{hook}} {{website}}')
+            for name in mod.VISUALS:
+                (root/'shorts/visuals'/f'{name}.svg').write_text('<svg></svg>')
             for name in ['assets/fonts/BeVietnamPro-Regular.ttf','assets/fonts/BeVietnamPro-Bold.ttf','vendor/gsap.min.js']:
                 (root/name).write_bytes(b'fixture')
             logo=root/'logo.png'; logo.write_bytes(b'\x89PNG\r\n\x1a\nfixture')
@@ -28,6 +30,8 @@ class ShortsBuilderTest(unittest.TestCase):
                 mod.main()
                 self.assertIn('&lt;img onerror=x&gt;', (output/'index.html').read_text())
                 data['website']='https://evil.test'; job.write_text(json.dumps(data))
+                with self.assertRaises(ValueError): mod.main()
+                data['website']='example.com'; data['visuals']=['../../secret'] * 4; job.write_text(json.dumps(data))
                 with self.assertRaises(ValueError): mod.main()
 
 if __name__=='__main__': unittest.main()

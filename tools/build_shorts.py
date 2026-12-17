@@ -34,6 +34,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     assets = output / 'assets'
     assets.mkdir(exist_ok=True)
+    (output / 'compositions').mkdir(exist_ok=True)
     for source, dest in [(logo, 'logo.png'), (ROOT/'assets/fonts/BeVietnamPro-Regular.ttf','regular.ttf'), (ROOT/'assets/fonts/BeVietnamPro-Bold.ttf','bold.ttf'), (ROOT/'vendor/gsap.min.js','gsap.min.js')]:
         shutil.copyfile(source, assets/dest)
     for name in ('index.html','main.html'):
@@ -42,7 +43,8 @@ def main():
             template = template.replace('{{'+key+'}}', html.escape(data[key], quote=True))
         if re.search(r'\{\{\w+\}\}', template):
             raise ValueError('unresolved template field')
-        (output/name).write_text(template, encoding='utf-8')
+        target = output / name if name == 'index.html' else output / 'compositions' / name
+        target.write_text(template, encoding='utf-8')
     print(f'Built {output} from {args.job}')
 
 if __name__ == '__main__':

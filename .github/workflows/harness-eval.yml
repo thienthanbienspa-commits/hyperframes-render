@@ -1,0 +1,33 @@
+name: harness-eval
+
+on:
+  pull_request:
+    paths:
+      - "tools/video_harness_eval.py"
+      - "tests/test_video_harness_eval.py"
+      - ".github/workflows/harness-eval.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - run: npm ci
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Full harness evaluation
+        run: python3 tools/video_harness_eval.py --json

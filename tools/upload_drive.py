@@ -22,11 +22,16 @@ def request(url, data=None, headers=None, method=None):
 
 def main():
     if len(sys.argv) != 2:
-        raise SystemExit('usage: upload_drive.py VIDEO.mp4')
+        raise SystemExit('usage: upload_drive.py VIDEO.mp4_OR_RENDER_DIRECTORY')
     required = ('DRIVE_CLIENT_ID', 'DRIVE_CLIENT_SECRET', 'DRIVE_REFRESH_TOKEN', 'DRIVE_FOLDER_ID', 'GITHUB_RUN_ID')
     if any(not os.environ.get(key) for key in required):
         raise SystemExit('Missing Drive OAuth credentials, folder ID, or run ID')
     path = Path(sys.argv[1])
+    if path.is_dir():
+        files = list(path.glob('*.mp4'))
+        if len(files) != 1:
+            raise SystemExit('Expected exactly one rendered MP4')
+        path = files[0]
     if path.suffix.lower() != '.mp4' or not path.is_file() or path.stat().st_size > 100_000_000:
         raise SystemExit('Expected a local MP4 smaller than 100 MB')
     folder, run_id = os.environ['DRIVE_FOLDER_ID'], os.environ['GITHUB_RUN_ID']

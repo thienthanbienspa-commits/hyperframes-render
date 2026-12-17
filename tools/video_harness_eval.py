@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,8 +32,8 @@ RENDERS = ROOT / "renders"
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 COUNT = re.compile(
-    r"(\d+)\s+errors?\s*\(s\)\?,\s*(\d+)\s+warnings?\s*\(s\)?"
-    r"(?:,\s*(\d+)\s+infos?\s*\(s?\))?"
+    r"(\d+)\s+error\(s\),\s*(\d+)\s+warning\(s\)"
+    r"(?:,\s*(\d+)\s+info\(s\))?"
 )
 
 
@@ -44,9 +45,12 @@ def plain(text: str) -> str:
     return ANSI.sub("", text)
 
 
-def check_counts(output: str) -> tuple[int, int, int]:
+def check_counts(output: str) -> tuple[int, int, int] | None:
     errors = warnings = infos = 0
-    for match in COUNT.finditer(plain(output)):
+    matches = list(COUNT.finditer(plain(output)))
+    if not matches:
+        return None
+    for match in matches:
         errors += int(match.group(1))
         warnings += int(match.group(2))
         infos += int(match.group(3) or 0)
@@ -66,16 +70,17 @@ def main() -> int:
 
     results: list[dict[str, object]] = []
 
-    def record(name: str, passed: bool, detail: str) -> None:
-        results.append({"name": name, "pass": bool(passed), "detail": detail})
+    def record(name: str, passed: bool | None, detail: str) -> None:
+        status = "skipped" if passed is None else "pass" if passed else "fail"
+        results.append({"name": name, "status": status, "pass": passed, "detail": detail})
 
     # 1. HyperFrames check.
     proc = run(["npm", "run", "check"], timeout=600)
-    errors, warnings, infos = check_counts(proc.stdout + "\n" + proc.stderr)
-    ok = proc.returncode == 0 and errors == 0 and warnings == 0
-    record("check", ok, f"exit={proc.returncode}, errors={errors}, warnings={warnings}, infos={infos}")
+    counts = check_counts(proc.stdout + "\n" + proc.stderr)
+    ok = proc.returncode == 0 and counts is not None and counts[0] == 0 and counts[1] == 0
+    record("check", ok, f"exit={proc.returncode}, counts={counts}")
     if not ok:
-        print("check output tail:\n" + tail(proc.stdout + "\n" + proc.stderr))
+        print("check output tail:\n" + tail(proc.stdout + "\n" + proc.stderr), file=sys.stderr)
 
     # 2. Generated docs site.
     proc = run(["python3", "tools/build_site.py"], timeout=120)
@@ -89,19 +94,20 @@ def main() -> int:
     docs_ok = docs_ok and toc_ok and h2 >= 5
     record("docs", docs_ok, f"exit={proc.returncode}, toc={toc_ok}, h2={h2}")
     if not docs_ok:
-        print("build output tail:\n" + tail(proc.stdout + "\n" + proc.stderr))
+        print("build output tail:\n" + tail(proc.stdout + "\n" + proc.stderr), file=sys.stderr)
 
     # 3. Render + probe.
     if args.quick:
-        record("render", True, "skipped (--quick)")
+        record("render", None, "skipped (--quick)")
     elif shutil.which("ffprobe") is None:
         record("render", False, "ffprobe not found")
     else:
+        started_ns = time.time_ns()
         proc = run(["npm", "run", "render"], timeout=900)
-        mp4s = sorted(RENDERS.glob("*.mp4"), key=lambda path: path.stat().st_mtime) if RENDERS.exists() else []
+        mp4s = sorted((path for path in RENDERS.glob("*.mp4") if path.stat().st_mtime_ns >= started_ns), key=lambda path: path.stat().st_mtime_ns) if RENDERS.exists() else []
         if proc.returncode != 0 or not mp4s:
             record("render", False, f"render exit={proc.returncode}, mp4s={len(mp4s)}")
-            print("render output tail:\n" + tail(proc.stdout + "\n" + proc.stderr))
+            print("render output tail:\n" + tail(proc.stdout + "\n" + proc.stderr), file=sys.stderr)
         else:
             mp4 = mp4s[-1]
             probe = run(
@@ -120,6 +126,8 @@ def main() -> int:
                 timeout=60,
             )
             try:
+                if probe.returncode != 0:
+                    raise ValueError(f"ffprobe exit={probe.returncode}")
                 data = json.loads(probe.stdout)
                 video = next(stream for stream in data["streams"] if stream.get("codec_type") == "video")
                 duration = float(data["format"]["duration"])
@@ -141,16 +149,18 @@ def main() -> int:
             except Exception as exc:  # noqa: BLE001 - report any probe/parse failure
                 record("render", False, f"ffprobe parse failed: {exc}")
 
-    passed = sum(1 for item in results if item["pass"])
+    passed = sum(1 for item in results if item["status"] == "pass")
+    failed = sum(1 for item in results if item["status"] == "fail")
+    skipped = sum(1 for item in results if item["status"] == "skipped")
     if args.json:
-        print(json.dumps({"passed": passed, "total": len(results), "checks": results}, ensure_ascii=False, indent=2))
+        print(json.dumps({"passed": passed, "failed": failed, "skipped": skipped, "total": len(results), "checks": results}, ensure_ascii=False, indent=2))
     else:
         print("Harness eval")
         for item in results:
-            print(f"[{'PASS' if item['pass'] else 'FAIL'}] {item['name']}: {item['detail']}")
-        print(f"Overall: {'PASS' if passed == len(results) else 'FAIL'} ({passed}/{len(results)})")
+            print(f"[{item['status'].upper()}] {item['name']}: {item['detail']}")
+        print(f"Overall: {'FAIL' if failed else 'PARTIAL' if skipped else 'PASS'} (pass={passed}, fail={failed}, skipped={skipped})")
 
-    return 0 if passed == len(results) else 1
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ class VideoTest(unittest.TestCase):
             photo=out/'assets/brand/thay-triet/speaker-portrait.jpg'
             html=(out/'compositions/a.html').read_text(encoding='utf-8')
             self.assertTrue(photo.is_file())
-            self.assertIn('has-photo photo-portrait',html)
+            self.assertIn('has-photo type-intro photo-portrait',html)
             self.assertIn('../assets/brand/thay-triet/speaker-portrait.jpg',html)
             self.assertIn('Chân dung Thạc sĩ Dương Minh Triết',html)
             self.assertIn('scale:1.045',html)
@@ -84,6 +84,9 @@ class VideoTest(unittest.TestCase):
         self.assertIn('bottom:700px',output)
         self.assertIn('top:460px;left:130px;right:300px;bottom:700px',output)
         self.assertIn('.footer{display:none}',output)
+        self.assertIn('.watermark{display:none}',output)
+        self.assertIn('.photo-portrait .scene-photo{width:250px;max-width:100%;height:290px;aspect-ratio:.86;align-self:center;flex:0 0 290px}',output)
+        self.assertIn('.scene-body.type-steps .scene-photo{height:170px;flex-basis:170px}',output)
         self.assertIn('flex-direction:column',output)
         self.assertIn('.concept,.list-card{min-height:90px;padding:18px 22px;font-size:34px}',output)
 

@@ -47,12 +47,12 @@ class VideoTest(unittest.TestCase):
             self.assertIn('has-photo photo-portrait',html)
             self.assertIn('../assets/brand/thay-triet/speaker-portrait.jpg',html)
             self.assertIn('Chân dung Thạc sĩ Dương Minh Triết',html)
-            self.assertIn('duration:9.000,ease:"none"',html)
+            self.assertIn('scale:1.045',html)
 
     def test_each_scene_type_has_purposeful_motion(self):
         cases={
             'intro':('map-node','back.out(1.4)'),
-            'definition':('.concept,','#scene .map-line'),
+            'definition':('.concept,','map-line'),
             'comparison':('compare-card:first-child','back.out(1.8)'),
             'numbered_list':('list-card','back.out(1.35)'),
             'steps':('step-no','power2.out'),

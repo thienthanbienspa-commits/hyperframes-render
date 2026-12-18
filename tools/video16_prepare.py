@@ -213,6 +213,10 @@ def scene_html(scene, asset=None):
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
 {scene_body}
 <div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{audio_duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
+    timeline = scene_timeline(scene, duration, bool(asset))
+    return composition_shell(sid, duration, body).replace('TIMELINE', timeline)
+
+
 def scene_motion(scene):
     """Apply a deterministic, type-specific entrance to the existing visual grammar."""
     sid = scene['id']
@@ -243,10 +247,6 @@ tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opa
 tl.fromTo("#{sid}-scene .goldline",{{scaleX:0,transformOrigin:"left center"}},{{scaleX:1,duration:.62,ease:"power2.out"}},.32);
 {scene_motion(scene)}{photo_motion}
 tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
-
-
-    timeline = scene_timeline(scene, duration, bool(asset))
-    return composition_shell(sid, duration, body).replace('TIMELINE', timeline)
 
 
 def group_html(comp_id, children, duration):

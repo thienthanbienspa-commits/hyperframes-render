@@ -51,7 +51,7 @@ def upload(path, folder_id, token):
         + metadata + b"\r\n--" + boundary.encode() + b"\r\nContent-Type: video/mp4\r\n\r\n"
         + media + b"\r\n--" + boundary.encode() + b"--"
     )
-    query = urllib.parse.urlencode({"uploadType": "multipart", "fields": "id,name,mimeType,size,parents,webViewLink"})
+    query = urllib.parse.urlencode({"uploadType": "multipart", "fields": "id,name,mimeType,size,parents"})
     result = request_json(
         f"{UPLOAD_URL}?{query}",
         body,
@@ -61,6 +61,16 @@ def upload(path, folder_id, token):
     if result.get("mimeType") != "video/mp4" or folder_id not in result.get("parents", []):
         raise RuntimeError("Drive returned a file outside the expected folder")
     return result
+
+
+def record_status(path, summary):
+    sidecar = path.parent / "drive-upload.json"
+    result_path = path.parent / "result.json"
+    sidecar.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    if result_path.is_file():
+        result_data = json.loads(result_path.read_text(encoding="utf-8"))
+        result_data["drive_upload"] = summary
+        result_path.write_text(json.dumps(result_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main():
@@ -76,28 +86,29 @@ def main():
         raise SystemExit("DRIVE_UPLOAD_FAILED: expected an existing MP4 file")
     if not FOLDER_ID.fullmatch(folder_id):
         raise SystemExit("DRIVE_UPLOAD_FAILED: GDRIVE_FOLDER_ID is invalid")
-    if not all((client_id, client_secret, refresh_token)):
-        raise SystemExit("DRIVE_UPLOAD_FAILED: OAuth secrets are not configured")
+    missing = [name for name, value in (
+        ("GDRIVE_CLIENT_ID", client_id),
+        ("GDRIVE_CLIENT_SECRET", client_secret),
+        ("GDRIVE_REFRESH_TOKEN", refresh_token),
+    ) if not value]
+    if missing:
+        summary = {"status": "skipped", "reason": "missing_oauth_secrets", "missing": missing}
+        record_status(path, summary)
+        print(json.dumps(summary, ensure_ascii=False))
+        return
     try:
         result = upload(path, folder_id, access_token(client_id, client_secret, refresh_token))
         summary = {
             "status": "uploaded",
-            "file_id": result.get("id"),
-            "name": result.get("name"),
+            "name": result.get("name", path.name),
             "mime_type": result.get("mimeType"),
             "size_bytes": int(result.get("size", path.stat().st_size)),
-            "folder_id": folder_id,
-            "url": result.get("webViewLink"),
         }
-        sidecar = path.parent / "drive-upload.json"
-        sidecar.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-        result_path = path.parent / "result.json"
-        if result_path.is_file():
-            result_data = json.loads(result_path.read_text(encoding="utf-8"))
-            result_data["drive_upload"] = summary
-            result_path.write_text(json.dumps(result_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        record_status(path, summary)
         print(json.dumps(summary, ensure_ascii=False))
     except (RuntimeError, OSError, ValueError) as exc:
+        summary = {"status": "failed", "reason": str(exc)}
+        record_status(path, summary)
         print(f"DRIVE_UPLOAD_FAILED: {exc}", file=sys.stderr)
         raise SystemExit(1)
 

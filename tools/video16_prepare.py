@@ -175,11 +175,12 @@ window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
 
 def scene_html(scene):
     sid, duration = scene['id'], scene['duration']
+    audio_duration = scene.get('audio_duration', duration)
     label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
     body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
 <div class="scene-body"><div class="label">{label}</div><h1 class="headline">{esc(scene['headline'])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>
-<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
+<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{audio_duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
     timeline = f'''tl.fromTo("#{sid}-scene .scene-body",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.55,ease:"power2.out",immediateRender:false}},.08);
 tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
 tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);

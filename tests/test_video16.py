@@ -32,10 +32,11 @@ class VideoTest(unittest.TestCase):
         captions=list(m.captions('một hai ba bốn năm sáu bảy tám chín',2,3))
         self.assertEqual(captions[0][0],2);self.assertAlmostEqual(captions[-1][1],5)
         self.assertLessEqual(captions[0][1],captions[1][0]+.0001)
-        s=dict(DEMO['scenes'][0],start=0,duration=3)
+        s=dict(DEMO['scenes'][0],start=0,duration=3,audio_duration=2.55)
         output=m.scene_html(s)
         self.assertIn('&lt;script&gt;',output);self.assertNotIn('Xin chào <script>',output)
         self.assertIn('scene-progress',output)
+        self.assertIn('id="a-voice" data-start="0" data-duration="2.550"',output)
     def test_visual_grammar_and_balanced_composition_tree(self):
         scenes=[];cursor=0
         types=['intro','definition','comparison','numbered_list','steps','quote','cta']*2

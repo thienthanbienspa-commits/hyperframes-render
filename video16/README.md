@@ -16,4 +16,6 @@ Workflow hỗ trợ upload Drive tùy chọn sau khi render. Cần thêm ba repo
 
 Giọng có sẵn: đặt file vào `video16/voiceovers/`, chọn `--voice provided` và đặt `audio_file` là tên file WAV/MP3/M4A trong mỗi cảnh. File phải khớp lời đọc; repo chỉ kiểm tra thời lượng chứ không xác minh nội dung lời nói. Để dùng trong Actions cần cung cấp file cho runner bằng nguồn hợp lệ; không commit file riêng tư vào repo public.
 
-Logo `assets/logo.png` là PNG gốc 300×300 lấy từ website Thầy Triết và được đóng gói trong repo. Actions dùng bản cục bộ nên không phụ thuộc website lúc render; nếu có bản vector/độ phân giải cao hơn, thay asset này để giữ viền sắc ở mọi kích thước.
+Logo `assets/logo.png` là PNG gốc 300×300 lấy từ website Thầy Triết và được đóng gói trong repo. Actions dùng bản cục bộ nên không phụ thuộc website lúc render.
+
+Ảnh chân dung và ảnh giảng dạy đã được đóng gói trong `assets/brand/thay-triet/`. Catalog `assets/brand/thay-triet/manifest.json` ghi ID, mô tả thay thế, kích thước và URL nguồn cho từng ảnh; font và bảng màu cũng được ghi trong đó. Template P0 hiện chưa tự chọn/chèn ảnh; các template tiếp theo nên nhận ID trong catalog thay vì URL bên ngoài hoặc dữ liệu ảnh dài trong JSON.

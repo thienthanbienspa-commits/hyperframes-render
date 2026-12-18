@@ -194,11 +194,11 @@ SCENE_CSS = '''
 SHORTS_CSS = '''
 html,body,#root{width:1080px;height:1920px}
 .brand{top:360px;left:130px;gap:14px;font-size:28px}.brand img{width:72px;height:72px}
-.watermark{top:360px;right:240px;font-size:24px}
-.scene-body{top:380px;left:130px;right:240px;bottom:700px;display:flex;flex-direction:column;justify-content:center}
-.label{font-size:26px}.headline{font-size:64px;line-height:1.1;max-width:710px;margin:16px 0 22px}.goldline{width:100px;height:5px;margin-bottom:30px}
+.watermark{top:360px;right:300px;font-size:28px}
+.scene-body{top:460px;left:130px;right:300px;bottom:700px;display:flex;flex-direction:column;justify-content:center}
+.label{font-size:28px}.headline{font-size:64px;line-height:1.1;max-width:650px;margin:16px 0 22px}.goldline{width:100px;height:5px;margin-bottom:30px}
 .footer{display:none}
-.scene-body.has-photo{top:380px;left:130px;right:240px;bottom:700px;display:flex;flex-direction:column;justify-content:flex-start;gap:22px}
+.scene-body.has-photo{top:460px;left:130px;right:300px;bottom:700px;display:flex;flex-direction:column;justify-content:flex-start;gap:22px}
 .scene-body.has-photo .scene-copy{order:2}.scene-photo{order:1;width:100%;height:360px;margin:0;border-radius:24px}
 .photo-portrait .scene-photo{width:500px;max-width:100%;height:580px;aspect-ratio:.86;align-self:center}
 .photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{width:100%;max-width:940px;height:380px;align-self:center}
@@ -207,11 +207,11 @@ html,body,#root{width:1080px;height:1920px}
 .has-photo .goldline{margin-bottom:20px}
 .concepts,.list-grid{grid-template-columns:1fr;gap:14px;max-width:100%}
 .concept,.list-card{min-height:90px;padding:18px 22px;font-size:28px}
-.compare{grid-template-columns:1fr;gap:26px;max-width:100%}.compare-card{min-height:165px;padding:28px;font-size:32px}.versus{width:70px;height:70px;font-size:24px}
+.compare{grid-template-columns:1fr;gap:26px;max-width:100%}.compare-card{min-height:165px;padding:28px;font-size:32px}.versus{width:70px;height:70px;font-size:28px}
 .has-photo .compare-card{min-height:130px;font-size:27px;padding:22px}
 .steps{flex-direction:column;gap:18px;max-width:100%}.step{min-height:100px;flex:0 0 auto;padding:20px 22px;font-size:27px}
 .step:not(:last-child):after{right:50%;top:auto;bottom:-20px;width:3px;height:22px}
-.concept-map{flex-direction:column;align-items:stretch;gap:10px;max-width:780px}.map-node{white-space:normal;text-align:center;font-size:26px;padding:22px 24px}.map-line{width:3px;height:20px;min-width:3px;align-self:center;flex:0 0 20px}
+.concept-map{flex-direction:column;align-items:stretch;gap:10px;max-width:780px}.map-node{white-space:normal;text-align:center;font-size:28px;padding:22px 24px}.map-line{width:3px;height:20px;min-width:3px;align-self:center;flex:0 0 20px}
 .quote{max-width:100%;font-size:38px;padding:40px 36px 40px 78px}.quote-mark{left:20px;top:4px;font-size:64px}
 .cta-orbit{margin:16px auto 0;transform:scale(.92);transform-origin:top center}
 .scene-progress{height:8px}

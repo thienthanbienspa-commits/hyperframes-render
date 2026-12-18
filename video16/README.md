@@ -10,7 +10,9 @@ Trên GitHub Actions, PR chạy pipeline với edge để kiểm thử giọng �
 
 ### Lưu video lên Google Drive
 
-Workflow hỗ trợ upload Drive tùy chọn sau khi render. Cần thêm ba repository secrets: `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`. Refresh token phải thuộc tài khoản Drive có quyền tạo file trong thư mục đích; không dán token vào JSON hoặc commit vào repo. Khi thiếu secret, workflow bỏ qua upload và vẫn giữ MP4 trong artifact. Folder ID đích được cấu hình trong workflow; không cần đưa ID hoặc link Drive vào kịch bản.
+Sau khi render, workflow đưa `shorts` vào thư mục `02 · Short 11:00 — dựng từ bài viết` và `landscape` vào `05 · Video ngang 16:9 (YouTube)` trong Drive `Thầy Triết`. Có thể đổi đích bằng repository variables `GDRIVE_FOLDER_ID_SHORTS` và `GDRIVE_FOLDER_ID_LANDSCAPE`. Cần thêm ba repository secrets: `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`; token phải thuộc tài khoản có quyền ghi vào các thư mục đích. Không dán thông tin xác thực vào JSON hoặc commit.
+
+Nếu thiếu secret, build vẫn giữ MP4 trong artifact, ghi trạng thái `skipped` vào `output/drive-upload.json` và `output/result.json`, đồng thời báo trong GitHub Step Summary. Khi chạy thủ công, bật `require_drive` để yêu cầu upload thành công; workflow sẽ lưu artifact trước rồi mới báo thất bại nếu Drive chưa nhận video. Log và artifact không chứa Drive file ID hay link riêng tư.
 
 `long-validation.json` là kịch bản QA 20 cảnh (khoảng 3 phút). Mỗi lần push thay đổi video lên nhánh `codex/video16-p0`, workflow chọn job này để kiểm chứng thời lượng dài; PR chạy mẫu ngắn. Sau khi chuyển P0 sang nhánh chính, có thể chạy kịch bản QA qua `workflow_dispatch`.
 

@@ -51,7 +51,10 @@ def validate(data):
 
 
 def run(args, timeout=240):
-    subprocess.run(args, check=True, timeout=timeout, stdout=subprocess.DEVNULL)
+    try:
+        subprocess.run(args, check=True, timeout=timeout, stdout=subprocess.DEVNULL)
+    except subprocess.SubprocessError as exc:
+        raise ValueError(f'{Path(args[0]).name} failed ({type(exc).__name__})') from None
 
 
 def probe(path):
@@ -94,10 +97,21 @@ def edge_captions(path, offset, duration):
         text = ' '.join(lines[2:]).strip()
         if not text or start < 0 or end <= start or end > duration + .25:
             raise ValueError('TTS subtitle timestamp outside scene')
-        entries.append((offset + start, offset + min(end, duration), text))
+        entries.extend(captions(text, offset + start, min(end, duration) - start))
     if not entries:
         raise ValueError('TTS did not provide timed subtitles')
     return entries
+
+
+def voice_asset(scene):
+    name = scene.get('audio_file')
+    if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_-]+\.(?:wav|mp3|m4a)', name, re.IGNORECASE):
+        raise ValueError(f"scene {scene['id']}: invalid audio_file")
+    root = (ROOT/'video16/voiceovers').resolve()
+    path = (root/name).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise ValueError(f"scene {scene['id']}: audio_file missing")
+    return path
 
 
 def scene_markup(scene, start, duration):
@@ -127,7 +141,7 @@ def build_html(scenes, total):
 
 def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     validate(data)
-    if voice not in ('edge', 'espeak') or not VOICE.fullmatch(voice_name):
+    if voice not in ('edge', 'espeak', 'provided') or not VOICE.fullmatch(voice_name):
         raise ValueError('unsupported voice provider or voice name')
     if not logo.is_file() or logo.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError('approved logo PNG is required')
@@ -144,8 +158,10 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
             srt = out/f'voice-{i:02}.srt'
             run(['edge-tts', '--voice', voice_name, '--text', scene['narration'], '--write-media', str(mp3), '--write-subtitles', str(srt)])
             run(['ffmpeg','-v','error','-y','-i',str(mp3),'-ar','48000','-ac','1',str(raw)])
-        else:
+        elif voice == 'espeak':
             run(['espeak-ng','-v','vi','-s','160','-w',str(raw),scene['narration']])
+        else:
+            run(['ffmpeg','-v','error','-y','-i',str(voice_asset(scene)),'-ar','48000','-ac','1',str(raw)])
         audio_duration = probe(raw)
         frames = math.ceil((audio_duration+PAUSE)*FPS); length = frames/FPS
         run(['ffmpeg','-v','error','-y','-i',str(raw),'-af',f'apad,atrim=duration={length:.6f}','-ar','48000','-ac','1',str(padded)])
@@ -159,14 +175,21 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     concat.write_text(''.join(f"file '{p.name}'\n" for p in wavs), encoding='utf-8')
     run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(out/'narration.wav')])
     (out/'index.html').write_text(build_html(processed,cursor), encoding='utf-8')
+    for i in range(len(all_captions) - 1):
+        a, b, txt = all_captions[i]
+        next_start = all_captions[i+1][0]
+        if b > next_start:
+            if next_start <= a:
+                raise ValueError('overlapping subtitle timestamps')
+            all_captions[i] = (a, next_start, txt)
     (out/'captions.srt').write_text('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{txt}\n' for i,(a,b,txt) in enumerate(all_captions,1)),encoding='utf-8')
-    alignment = 'edge_tts_boundaries' if voice == 'edge' else 'estimated_proportional'
+    alignment = 'edge_sentence_boundaries_interpolated' if voice == 'edge' else 'estimated_proportional'
     (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'duration':cursor,'fps':FPS,'subtitle_alignment':alignment,'scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration']} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'job_id':data['job_id'],'scenes':len(processed),'duration':round(cursor,3),'subtitle_alignment':alignment},ensure_ascii=False))
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--job',required=True);parser.add_argument('--logo',required=True);parser.add_argument('--out',default='.video16-build');parser.add_argument('--voice',choices=['edge','espeak'],default='edge');parser.add_argument('--voice-name',default='vi-VN-NamMinhNeural');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--job',required=True);parser.add_argument('--logo',required=True);parser.add_argument('--out',default='.video16-build');parser.add_argument('--voice',choices=['edge','espeak','provided'],default='edge');parser.add_argument('--voice-name',default='vi-VN-NamMinhNeural');args=parser.parse_args()
     try:
         prepare(json.loads(Path(args.job).read_text(encoding='utf-8')),Path(args.out),args.voice,Path(args.logo),args.voice_name)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:

@@ -15,7 +15,7 @@ on:
       voice:
         description: 'Giọng edge trực tuyến hoặc espeak để kiểm thử'
         type: choice
-        options: [edge, espeak]
+        options: [edge, espeak, provided]
         default: edge
 permissions:
   contents: read

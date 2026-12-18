@@ -20,6 +20,7 @@ class VideoTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'requires 2'):m.validate(x)
         x=copy.deepcopy(DEMO);x['job_id']='../../escape'
         with self.assertRaisesRegex(ValueError,'job_id'):m.validate(x)
+        with self.assertRaisesRegex(ValueError,'audio_file'):m.voice_asset({'id':'a','audio_file':'../../secret.wav'})
     def test_caption_timing_and_escape(self):
         captions=list(m.captions('một hai ba bốn năm sáu bảy tám chín',2,3))
         self.assertEqual(captions[0][0],2);self.assertAlmostEqual(captions[-1][1],5)

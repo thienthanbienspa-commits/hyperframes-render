@@ -82,7 +82,7 @@ class VideoTest(unittest.TestCase):
         self.assertIn('data-width="1080" data-height="1920"',output)
         self.assertIn('html,body,#root{width:1080px;height:1920px}',output)
         self.assertIn('bottom:700px',output)
-        self.assertIn('top:460px;left:130px;right:300px;bottom:700px',output)
+        self.assertIn('top:350px;left:130px;right:300px;bottom:700px',output)
         self.assertIn('.footer{display:none}',output)
         self.assertIn('.watermark{display:none}',output)
         self.assertIn('.photo-portrait .scene-photo{width:250px;max-width:100%;height:290px;aspect-ratio:.86;align-self:center;flex:0 0 290px}',output)

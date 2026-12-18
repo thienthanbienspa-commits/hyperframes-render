@@ -200,8 +200,8 @@ html,body,#root{width:1080px;height:1920px}
 .footer{bottom:224px;left:72px;right:170px;font-size:20px;line-height:1.2}
 .scene-body.has-photo{top:220px;left:72px;right:170px;bottom:430px;display:flex;flex-direction:column;justify-content:flex-start;gap:22px}
 .scene-body.has-photo .scene-copy{order:2}.scene-photo{order:1;width:100%;height:360px;margin:0;border-radius:24px}
-.photo-portrait .scene-photo{width:540px;max-width:100%;height:470px;aspect-ratio:.87;align-self:center}
-.photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{width:100%;max-width:940px;height:340px;align-self:center}
+.photo-portrait .scene-photo{width:520px;max-width:100%;height:610px;aspect-ratio:.85;align-self:center}
+.photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{width:100%;max-width:940px;height:400px;align-self:center}
 .scene-photo figcaption{font-size:18px;bottom:18px;left:22px}
 .has-photo .headline{font-size:50px;line-height:1.08;margin:12px 0 16px}
 .has-photo .goldline{margin-bottom:20px}

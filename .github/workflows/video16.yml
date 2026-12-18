@@ -95,19 +95,23 @@ jobs:
             export GDRIVE_FOLDER_ID="$GDRIVE_FOLDER_ID_LANDSCAPE"
           fi
           VIDEO_FILE=".video16-build/output/$(python -c 'import json; print(json.load(open(".video16-build/output/timeline.json"))["output_filename"])')"
-          if python tools/video16_drive_upload.py --file "$VIDEO_FILE"; then
-            DRIVE_STATUS=$(python -c 'import json; print(json.load(open(".video16-build/output/drive-upload.json"))["status"])')
+          if python tools/video16_drive_upload.py --file "$VIDEO_FILE" --upsert; then
+            DRIVE_STATUS=$(python -c 'import json; print(json.load(open(".video16-build/output/drive-upload.json"))["status"])' )
+            DRIVE_ACTION=$(python -c 'import json; print(json.load(open(".video16-build/output/drive-upload.json")).get("action", "none"))')
           else
             DRIVE_STATUS=failed
+            DRIVE_ACTION=none
           fi
           echo "status=$DRIVE_STATUS" >> "$GITHUB_OUTPUT"
+          echo "action=$DRIVE_ACTION" >> "$GITHUB_OUTPUT"
       - name: Summarize Drive delivery
         if: always()
         env:
           DRIVE_STATUS: ${{ steps.drive_upload.outputs.status || 'not_run' }}
+          DRIVE_ACTION: ${{ steps.drive_upload.outputs.action || 'none' }}
         run: |
           if [[ "$DRIVE_STATUS" == "uploaded" ]]; then
-            echo "✅ Video saved to the format-matched Thầy Triết Drive folder." >> "$GITHUB_STEP_SUMMARY"
+            echo "✅ Video saved to the format-matched Thầy Triết Drive folder (action: $DRIVE_ACTION)." >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$DRIVE_STATUS" == "skipped" ]]; then
             echo "⚠️ Drive upload skipped: configure the three OAuth repository secrets. The MP4 is available in this run's artifact." >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$DRIVE_STATUS" == "failed" ]]; then

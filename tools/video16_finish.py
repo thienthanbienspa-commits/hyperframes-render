@@ -58,7 +58,7 @@ def main():
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(narration)],cwd=assets,check=True,timeout=180)
     concat.unlink()
     width=timeline.get('width',1920);height=timeline.get('height',1080)
-    subtitle_style=("Fontsize=20,MarginV=54" if height>width else "Fontsize=30,MarginV=54")
+    subtitle_style=("Fontsize=14,MarginV=54" if height>width else "Fontsize=30,MarginV=54")
     # Paths passed to subtitles are fixed relative to cwd, not user-supplied filter expressions.
     cmd=['ffmpeg','-v','error','-y','-i',str(videos[0]),'-i',str(narration),'-vf',f"subtitles=filename=captions.srt:force_style='{subtitle_style}'",'-map','0:v:0','-map','1:a:0','-c:v','libx264','-crf','19','-preset','veryfast','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',str(target)]
     subprocess.run(cmd,cwd=root,check=True,timeout=900)

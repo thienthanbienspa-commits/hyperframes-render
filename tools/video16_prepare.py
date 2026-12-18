@@ -208,7 +208,7 @@ html,body,#root{width:1080px;height:1920px}
 .concepts,.list-grid{grid-template-columns:1fr;gap:14px;max-width:100%}
 .concept,.list-card{min-height:90px;padding:18px 22px;font-size:34px}
 .compare{grid-template-columns:1fr;gap:26px;max-width:100%}.compare-card{min-height:165px;padding:28px;font-size:32px}.versus{width:70px;height:70px;font-size:28px}
-.has-photo .compare-card{min-height:130px;font-size:27px;padding:22px}
+.has-photo .compare-card{min-height:130px;font-size:34px;padding:22px}
 .steps{flex-direction:column;gap:18px;max-width:100%}.step{min-height:100px;flex:0 0 auto;padding:20px 22px;font-size:34px}
 .step:not(:last-child):after{right:50%;top:auto;bottom:-20px;width:3px;height:22px}
 .concept-map{flex-direction:column;align-items:stretch;gap:10px;max-width:780px}.map-node{white-space:normal;text-align:center;font-size:28px;padding:22px 24px}.map-line{width:3px;height:20px;min-width:3px;align-self:center;flex:0 0 20px}

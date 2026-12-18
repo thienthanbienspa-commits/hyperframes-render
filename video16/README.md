@@ -9,3 +9,5 @@ Thời lượng cảnh lấy từ ffprobe của từng đoạn audio và một k
 Trên GitHub Actions, PR chạy pipeline với edge để kiểm thử giọng đọc thực tế; nếu dịch vụ bên ngoài không truy cập được thì PR thất bại và cần kiểm tra nguyên nhân. Sau khi workflow có trên main, chạy Actions → Video 16x9 → Run workflow, mặc định edge để tạo giọng từ demo.json. Tác vụ này gửi nội dung demo công khai đến TTS và chưa tự động publish. PR được chạy bằng đầu vào trong repo; không đưa bí mật hay kịch bản riêng tư lên repo public. Artifact giữ 14 ngày. Đây là một luồng độc lập, chưa tự động gửi video lên Drive.
 
 Giọng có sẵn: đặt file vào `video16/voiceovers/`, chọn `--voice provided` và đặt `audio_file` là tên file WAV/MP3/M4A trong mỗi cảnh. File phải khớp lời đọc, repo chỉ kiểm tra thời lượng chứ không xác minh nội dung lời nói. Để dùng trong Actions cần cung cấp file cho runner bằng nguồn hợp lệ; không commit file riêng tư vào repo public.
+
+Logo thử nghiệm `assets/logo.png` là bản 80×80 trích từ video render trước dùng logo website anh cung cấp; độ phân giải thấp. Thay bằng PNG gốc được duyệt khi có, để tăng chất lượng và tránh phụ thuộc website khi chạy.

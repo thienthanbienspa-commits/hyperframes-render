@@ -40,15 +40,13 @@ jobs:
           python -m pip install -r video16/requirements.txt
       - name: Test schema and timing
         run: python -m unittest discover -s tests -p test_video16.py -v
-      - name: Download approved logo
-        run: curl --fail --show-error --location --retry 2 --max-time 30 https://duongminhtriet.com/wp-content/uploads/dmt-assets/logo-trung-tam-300x300.png -o "$RUNNER_TEMP/triet-logo.png"
       - name: Prepare narration and scenes
         env:
           VOICE: ${{ inputs.voice || 'edge' }}
           JOB_ID: ${{ inputs.job || 'demo' }}
         run: |
           if [[ ! "$JOB_ID" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then echo 'Invalid job ID'; exit 1; fi
-          python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo "$RUNNER_TEMP/triet-logo.png" --voice "$VOICE"
+          python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo video16/assets/logo.png --voice "$VOICE"
       - name: Check and snapshot
         working-directory: .video16-build
         run: |

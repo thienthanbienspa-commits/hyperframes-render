@@ -52,4 +52,16 @@ class VideoTest(unittest.TestCase):
             self.assertGreaterEqual(t['scenes'][0]['duration'],1.45);self.assertAlmostEqual(m.probe(root/'out/narration.wav'),t['duration'],places=2)
             self.assertEqual(t['subtitle_alignment'],'estimated_proportional')
 
+    def test_provided_voice_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/'assets/fonts').mkdir(parents=True);(root/'vendor').mkdir();(root/'video16/voiceovers').mkdir(parents=True)
+            for x in ['assets/fonts/BeVietnamPro-Regular.ttf','assets/fonts/BeVietnamPro-Bold.ttf','vendor/gsap.min.js']:(root/x).write_bytes(b'test')
+            logo=root/'logo.png';logo.write_bytes(b'\x89PNG\r\n\x1a\nfixture')
+            for name in ('a.wav','b.wav'):
+                subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','sine=frequency=440:duration=1','-ar','48000','-ac','1',str(root/'video16/voiceovers'/name)],check=True)
+            data=copy.deepcopy(DEMO)
+            for scene,name in zip(data['scenes'],('a.wav','b.wav')):scene['audio_file']=name
+            with patch.object(m,'ROOT',root):m.prepare(data,root/'out','provided',logo)
+            t=json.loads((root/'out/timeline.json').read_text());self.assertAlmostEqual(m.probe(root/'out/narration.wav'),t['duration'],places=2)
+
 if __name__=='__main__':unittest.main()

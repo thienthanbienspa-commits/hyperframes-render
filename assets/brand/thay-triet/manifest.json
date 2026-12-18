@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "brand": "thay-triet",
+  "website": "https://duongminhtriet.com",
+  "palette": {
+    "navy": "#081824",
+    "teal": "#285451",
+    "gold": "#E1C481",
+    "ivory": "#F8F7EE"
+  },
+  "fonts": {
+    "regular": "assets/fonts/BeVietnamPro-Regular.ttf",
+    "bold": "assets/fonts/BeVietnamPro-Bold.ttf"
+  },
+  "assets": [
+    {
+      "id": "triet_portrait_seated",
+      "path": "assets/brand/thay-triet/speaker-portrait.jpg",
+      "kind": "portrait",
+      "width": 880,
+      "height": 1100,
+      "alt": "Chân dung Thạc sĩ Dương Minh Triết ngồi giữa không gian xanh.",
+      "source_url": "https://duongminhtriet.com/wp-content/uploads/dmt-assets/chan-dung-ngoi.jpg"
+    },
+    {
+      "id": "triet_keynote_wide",
+      "path": "assets/brand/thay-triet/speaker-keynote.jpg",
+      "kind": "wide-stage-photo",
+      "width": 2048,
+      "height": 1366,
+      "alt": "Thầy Dương Minh Triết đang giảng trên sân khấu trước hội trường.",
+      "source_url": "https://duongminhtriet.com/wp-content/uploads/2026/10/hero-hoi-truong-v2.jpg"
+    },
+    {
+      "id": "triet_training_room",
+      "path": "assets/brand/thay-triet/speaker-training.jpg",
+      "kind": "training-photo",
+      "width": 1024,
+      "height": 683,
+      "alt": "Thầy Dương Minh Triết chia sẻ kiến thức với học viên tại lớp học.",
+      "source_url": "https://duongminhtriet.com/wp-content/uploads/dmt-assets/giang-day-05-1024x683.jpg"
+    }
+  ]
+}

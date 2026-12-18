@@ -1,0 +1,140 @@
+name: Video 16x9
+on:
+  pull_request:
+    paths:
+      - 'video16/**'
+      - 'assets/brand/thay-triet/**'
+      - 'tools/video16_*.py'
+      - 'tests/test_video16*.py'
+      - '.github/workflows/video16.yml'
+  push:
+    branches:
+      - codex/video16-p0
+    paths:
+      - 'video16/**'
+      - 'assets/brand/thay-triet/**'
+      - 'tools/video16_*.py'
+      - 'tests/test_video16*.py'
+      - '.github/workflows/video16.yml'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Tên kịch bản trong video16/jobs (không có .json)'
+        type: string
+        default: demo
+      voice:
+        description: 'Giọng edge trực tuyến hoặc espeak để kiểm thử'
+        type: choice
+        options: [edge, espeak, provided]
+        default: edge
+      format:
+        description: 'Tỷ lệ xuất video'
+        type: choice
+        options: [shorts, landscape]
+        default: shorts
+      require_drive:
+        description: 'Đánh dấu workflow thất bại nếu video chưa được lưu lên Drive'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          npm ci
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          python -m pip install -r video16/requirements.txt
+      - name: Test schema and timing
+        run: python -m unittest discover -s tests -p 'test_video16*.py' -v
+      - name: Prepare narration and scenes
+        env:
+          VOICE: ${{ inputs.voice || 'edge' }}
+          JOB_ID: ${{ inputs.job || (github.event_name == 'push' && 'long-validation') || 'demo' }}
+          VIDEO_FORMAT: ${{ inputs.format || (github.event_name == 'pull_request' && 'shorts') || 'landscape' }}
+        run: |
+          if [[ ! "$JOB_ID" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then echo 'Invalid job ID'; exit 1; fi
+          python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo video16/assets/logo.png --voice "$VOICE" --format "$VIDEO_FORMAT"
+      - name: Check and snapshot
+        working-directory: .video16-build
+        run: |
+          ../node_modules/.bin/hyperframes check
+          TIMES=$(python -c 'import json; t=json.load(open("timeline.json")); print(",".join(str(round(s["start"]+min(1,s["duration"]/2),2)) for s in t["scenes"][:12]))')
+          ../node_modules/.bin/hyperframes snapshot --at "$TIMES"
+      - name: Render video
+        working-directory: .video16-build
+        run: ../node_modules/.bin/hyperframes render
+      - name: Mux and verify
+        run: python tools/video16_finish.py --project .video16-build
+      - name: Upload video to the matching Drive folder
+        id: drive_upload
+        continue-on-error: true
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID_SHORTS: ${{ vars.GDRIVE_FOLDER_ID_SHORTS || '1n2ojJWH0g1gqoQ8gCWmlNGB0cS95ue1g' }}
+          GDRIVE_FOLDER_ID_LANDSCAPE: ${{ vars.GDRIVE_FOLDER_ID_LANDSCAPE || '1eQPtzWO6t_xUtgre-SfiLRWWsIw1LcFl' }}
+          VIDEO_FORMAT: ${{ inputs.format || (github.event_name == 'pull_request' && 'shorts') || 'landscape' }}
+        run: |
+          if [[ "$VIDEO_FORMAT" == "shorts" ]]; then
+            export GDRIVE_FOLDER_ID="$GDRIVE_FOLDER_ID_SHORTS"
+          else
+            export GDRIVE_FOLDER_ID="$GDRIVE_FOLDER_ID_LANDSCAPE"
+          fi
+          VIDEO_FILE=".video16-build/output/$(python -c 'import json; print(json.load(open(".video16-build/output/timeline.json"))["output_filename"])')"
+          if python tools/video16_drive_upload.py --file "$VIDEO_FILE" --upsert; then
+            DRIVE_STATUS=$(python -c 'import json; print(json.load(open(".video16-build/output/drive-upload.json"))["status"])' )
+            DRIVE_ACTION=$(python -c 'import json; print(json.load(open(".video16-build/output/drive-upload.json")).get("action", "none"))')
+          else
+            DRIVE_STATUS=failed
+            DRIVE_ACTION=none
+          fi
+          echo "status=$DRIVE_STATUS" >> "$GITHUB_OUTPUT"
+          echo "action=$DRIVE_ACTION" >> "$GITHUB_OUTPUT"
+      - name: Summarize Drive delivery
+        if: always()
+        env:
+          DRIVE_STATUS: ${{ steps.drive_upload.outputs.status || 'not_run' }}
+          DRIVE_ACTION: ${{ steps.drive_upload.outputs.action || 'none' }}
+        run: |
+          if [[ "$DRIVE_STATUS" == "uploaded" ]]; then
+            echo "✅ Video saved to the format-matched Thầy Triết Drive folder (action: $DRIVE_ACTION)." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$DRIVE_STATUS" == "skipped" ]]; then
+            echo "⚠️ Drive upload skipped: configure the three OAuth repository secrets. The MP4 is available in this run's artifact." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$DRIVE_STATUS" == "failed" ]]; then
+            echo "❌ Drive upload failed. The MP4 is still available in this run's artifact." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Drive upload did not run because an earlier build step failed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video16-${{ github.run_id }}
+          path: |
+            .video16-build/output/
+            .video16-build/captions.srt
+            .video16-build/timeline.json
+            .video16-build/.hyperframes/artifacts/snapshots/**/*.png
+            .video16-build/**/contact-sheet.jpg
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Require Drive upload when requested
+        if: ${{ inputs.require_drive == true && steps.drive_upload.outputs.status != 'uploaded' }}
+        run: |
+          echo 'Drive upload was required but did not complete successfully.'
+          exit 1

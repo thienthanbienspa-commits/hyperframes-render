@@ -6,6 +6,45 @@ import subprocess
 from pathlib import Path
 
 
+def _srt_seconds(value):
+    h, m, tail = value.replace('.', ',').split(':')
+    s, ms = tail.split(',')
+    return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000
+
+
+def _caption_midpoints(path, max_samples=3):
+    entries = []
+    for block in path.read_text(encoding='utf-8-sig').replace('\\r\\n', '\\n').strip().split('\\n\\n'):
+        lines = block.splitlines()
+        if len(lines) < 3 or ' --> ' not in lines[1] or not any(line.strip() for line in lines[2:]):
+            continue
+        start, end = lines[1].split(' --> ', 1)
+        a, b = _srt_seconds(start), _srt_seconds(end)
+        if b > a:
+            entries.append((a + b) / 2)
+    if not entries:
+        raise SystemExit('No valid subtitle cues to burn into the video')
+    indices = sorted(set([0, len(entries) // 2, len(entries) - 1]))
+    return [entries[i] for i in indices[:max_samples]]
+
+
+def verify_caption_burn(video, captions_path, width, height):
+    """For Shorts, verify actual bright caption pixels in the lower safe band."""
+    if height <= width:
+        return
+    band_height = 420
+    band_y = height - 560
+    for seconds in _caption_midpoints(captions_path):
+        frame = subprocess.check_output([
+            'ffmpeg', '-v', 'error', '-ss', f'{seconds:.3f}', '-i', str(video),
+            '-vf', f'crop={width}:{band_height}:0:{band_y},format=gray',
+            '-frames:v', '1', '-f', 'rawvideo', 'pipe:1',
+        ], timeout=45)
+        visible_pixels = sum(pixel > 180 for pixel in frame)
+        if visible_pixels < 40:
+            raise SystemExit(f'Subtitle burn verification failed at {seconds:.2f}s')
+
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--project',required=True);args=p.parse_args()
     root=Path(args.project).resolve(); timeline=json.loads((root/'timeline.json').read_text(encoding='utf-8'))
@@ -17,17 +56,18 @@ def main():
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(narration)],cwd=assets,check=True,timeout=180)
     concat.unlink()
     width=timeline.get('width',1920);height=timeline.get('height',1080)
-    subtitle_style=("Fontname=DejaVu Sans,Fontsize=48,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H0008141D,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginL=130,MarginR=240,MarginV=350" if height>width else "Fontname=DejaVu Sans,Fontsize=30,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00102028,BorderStyle=3,Outline=2,Shadow=1,MarginV=54")
+    subtitle_style=("Fontsize=48,MarginV=350" if height>width else "Fontsize=30,MarginV=54")
     # Paths passed to subtitles are fixed relative to cwd, not user-supplied filter expressions.
     cmd=['ffmpeg','-v','error','-y','-i',str(videos[0]),'-i',str(narration),'-vf',f"subtitles=filename=captions.srt:force_style='{subtitle_style}'",'-map','0:v:0','-map','1:a:0','-c:v','libx264','-crf','19','-preset','veryfast','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',str(target)]
     subprocess.run(cmd,cwd=root,check=True,timeout=900)
+    verify_caption_burn(target,root/'captions.srt',width,height)
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,duration','-of','json',str(target)],text=True))
     video=next(x for x in info['streams'] if x['codec_type']=='video');audio=next(x for x in info['streams'] if x['codec_type']=='audio');n,d=map(int,video['r_frame_rate'].split('/'));duration=float(info['format']['duration'])
     if video['codec_name']!='h264' or (video['width'],video['height'])!=(width,height) or abs(n/d-30)>.01 or audio['codec_name']!='aac' or abs(duration-timeline['duration'])>.3 or abs(float(audio['duration'])-timeline['duration'])>.3:
         raise SystemExit('Final video/audio verification failed')
     (output/'captions.srt').write_bytes((root/'captions.srt').read_bytes())
     (output/'timeline.json').write_bytes((root/'timeline.json').read_bytes())
-    result={'status':'pass','job_id':timeline['job_id'],'duration':duration,'video':f'{width}x{height} h264 30fps','format':timeline.get('format','landscape'),'audio':'aac','subtitle_alignment':timeline['subtitle_alignment'],'output':target.name}
+    result={'status':'pass','job_id':timeline['job_id'],'duration':duration,'video':f'{width}x{height} h264 30fps','format':timeline.get('format','landscape'),'audio':'aac','subtitle_alignment':timeline['subtitle_alignment'],'captions_burned':True,'output':target.name}
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False))
 
 if __name__=='__main__':main()

@@ -152,8 +152,8 @@ def visual_markup(scene):
 SCENE_CSS = '''
 @font-face{font-family:Be;src:url(../assets/regular.ttf)}@font-face{font-family:Be;src:url(../assets/bold.ttf);font-weight:700}
 *{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#081824;color:#f8f7ee;font-family:Be,"DejaVu Sans",sans-serif}
-.composition{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(ellipse at 82% 22%,#285451 0,#11343d 34%,#091a26 76%)}
-.composition:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d6c28a08 1px,transparent 1px),linear-gradient(#d6c28a08 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(90deg,transparent,#000 40%,#000)}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(ellipse at 82% 22%,#285451 0,#11343d 34%,#091a26 76%)}
+#root:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d6c28a08 1px,transparent 1px),linear-gradient(#d6c28a08 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(90deg,transparent,#000 40%,#000)}
 .glow{position:absolute;width:620px;height:620px;right:-165px;top:180px;border:1px solid #e2cb8c24;border-radius:50%;box-shadow:0 0 0 58px #e2cb8c08,0 0 0 116px #e2cb8c06}
 .scene{position:absolute;inset:0}.brand{position:absolute;top:54px;left:104px;display:flex;align-items:center;gap:20px;font-size:30px;font-weight:700;letter-spacing:.04em;color:#f4e4b7}.brand img{width:84px;height:84px;border-radius:50%;background:white;padding:4px;object-fit:contain}.watermark{position:absolute;right:104px;top:80px;font-size:28px;color:#c4d2cc;letter-spacing:.02em}
 .scene-body{position:absolute;top:205px;left:140px;right:140px}.label{font-size:30px;letter-spacing:.16em;color:#e2cb8c;font-weight:700}.headline{font-size:68px;line-height:1.15;max-width:1540px;margin:20px 0 22px;color:#fffdf4;font-weight:700;letter-spacing:-.02em}.goldline{width:116px;height:6px;background:#e1c481;margin:0 0 44px;border-radius:8px}.footer{position:absolute;bottom:56px;left:104px;color:#c4d1c5;font-size:28px;letter-spacing:.08em}.scene-progress{position:absolute;bottom:0;left:0;width:100%;height:8px;transform-origin:left center;background:linear-gradient(90deg,#c5a85f,#f4e3b5,#8db7a3)}
@@ -168,7 +168,7 @@ SCENE_CSS = '''
 
 def composition_shell(comp_id, duration, body, css=SCENE_CSS):
     return f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>{css}</style></head><body>
-<div class="composition" data-composition-id="{esc(comp_id)}" data-width="1920" data-height="1080" data-duration="{duration:.3f}">{body}</div>
+<div id="root" data-composition-id="{esc(comp_id)}" data-width="1920" data-height="1080" data-duration="{duration:.3f}">{body}</div>
 <script src="../assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});TIMELINE
 window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
 
@@ -176,10 +176,10 @@ window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
 def scene_html(scene):
     sid, duration = scene['id'], scene['duration']
     label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
-    body = f'''<div class="glow" data-layout-ignore="true"></div><div class="scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
+    body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
 <div class="scene-body"><div class="label">{label}</div><h1 class="headline">{esc(scene['headline'])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>
-<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div></div>'''
+<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div></div>'''
     timeline = f'''tl.from("#{sid}-scene .scene-body",{{opacity:0,y:30,duration:.55,ease:"power2.out"}},.08);
 tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
 tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);

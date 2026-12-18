@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'video16/**'
+      - 'assets/brand/thay-triet/**'
       - 'tools/video16_*.py'
       - 'tests/test_video16.py'
       - '.github/workflows/video16.yml'
@@ -11,6 +12,7 @@ on:
       - codex/video16-p0
     paths:
       - 'video16/**'
+      - 'assets/brand/thay-triet/**'
       - 'tools/video16_*.py'
       - 'tests/test_video16.py'
       - '.github/workflows/video16.yml'

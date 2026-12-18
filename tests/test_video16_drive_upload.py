@@ -51,6 +51,8 @@ class DriveUploadTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             mp4=Path(folder)/'sample.mp4'
             mp4.write_bytes(b'fake-mp4-bytes')
+            result_path=Path(folder)/'result.json'
+            result_path.write_text(json.dumps({'status':'pass','output':mp4.name}),encoding='utf-8')
             folder_id='folder-id-12345'
             response={'id':'private-file-id','name':mp4.name,'mimeType':'video/mp4','size':'14','parents':[folder_id],'webViewLink':'https://drive.google.com/file/d/private-file-id/view'}
             env={'GDRIVE_FOLDER_ID':folder_id,'GDRIVE_CLIENT_ID':'client','GDRIVE_CLIENT_SECRET':'secret','GDRIVE_REFRESH_TOKEN':'refresh'}

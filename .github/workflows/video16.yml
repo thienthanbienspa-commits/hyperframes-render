@@ -5,7 +5,7 @@ on:
       - 'video16/**'
       - 'assets/brand/thay-triet/**'
       - 'tools/video16_*.py'
-      - 'tests/test_video16.py'
+      - 'tests/test_video16*.py'
       - '.github/workflows/video16.yml'
   push:
     branches:
@@ -14,7 +14,7 @@ on:
       - 'video16/**'
       - 'assets/brand/thay-triet/**'
       - 'tools/video16_*.py'
-      - 'tests/test_video16.py'
+      - 'tests/test_video16*.py'
       - '.github/workflows/video16.yml'
   workflow_dispatch:
     inputs:

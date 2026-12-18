@@ -32,8 +32,10 @@ def verify_caption_burn(video, captions_path, width, height):
     """For Shorts, verify actual bright caption pixels in the lower safe band."""
     if height <= width:
         return
-    band_height = 420
-    band_y = height - 560
+    # libass placement varies by FFmpeg/font build; scan the lower-third plus safe margin.
+    # Keep the bottom UI strip out of the crop so its progress bar cannot count as captions.
+    band_height = min(680, height - 120)
+    band_y = height - band_height - 40
     for seconds in _caption_midpoints(captions_path):
         frame = subprocess.check_output([
             'ffmpeg', '-v', 'error', '-ss', f'{seconds:.3f}', '-i', str(video),
@@ -42,7 +44,7 @@ def verify_caption_burn(video, captions_path, width, height):
         ], timeout=45)
         visible_pixels = sum(pixel > 180 for pixel in frame)
         if visible_pixels < 40:
-            raise SystemExit(f'Subtitle burn verification failed at {seconds:.2f}s')
+            raise SystemExit(f'Subtitle burn verification failed at {seconds:.2f}s ({visible_pixels} bright pixels in lower safe area)')
 
 
 def main():

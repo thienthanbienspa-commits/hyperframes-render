@@ -27,6 +27,14 @@ class VideoTest(unittest.TestCase):
         s=dict(DEMO['scenes'][0],start=0,duration=3)
         output=m.build_html([s],3)
         self.assertIn('&lt;script&gt;',output);self.assertNotIn('Xin chào <script>',output)
+    def test_edge_subtitle_offsets_and_bad_timestamps(self):
+        with tempfile.TemporaryDirectory() as d:
+            srt=Path(d)/'speech.srt'
+            srt.write_text('1\n00:00:00,100 --> 00:00:01,500\nXin chào\n',encoding='utf-8')
+            cues=m.edge_captions(srt,7,2)
+            self.assertAlmostEqual(cues[0][0],7.1);self.assertAlmostEqual(cues[0][1],8.5)
+            srt.write_text('1\n00:00:00,100 --> 00:00:07,500\nXin chào\n',encoding='utf-8')
+            with self.assertRaises(ValueError):m.edge_captions(srt,0,2)
     def test_real_audio_padding_and_scene_timeline(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);(root/'assets/fonts').mkdir(parents=True);(root/'vendor').mkdir()

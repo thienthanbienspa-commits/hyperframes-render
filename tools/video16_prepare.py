@@ -77,6 +77,29 @@ def captions(text, start, duration):
         cursor = end
 
 
+def edge_captions(path, offset, duration):
+    """Offset the provider's timed SRT cues; reject missing or invalid timing."""
+    contents = path.read_text(encoding='utf-8-sig').replace('\r\n', '\n').strip()
+    entries = []
+    def seconds(value):
+        h, m, tail = value.replace('.', ',').split(':')
+        s, ms = tail.split(',')
+        return int(h)*3600 + int(m)*60 + int(s) + int(ms)/1000
+    for block in re.split(r'\n\s*\n', contents):
+        lines = block.splitlines()
+        if len(lines) < 3 or ' --> ' not in lines[1]:
+            raise ValueError('TTS subtitles have invalid format')
+        a, b = lines[1].split(' --> ', 1)
+        start, end = seconds(a), seconds(b)
+        text = ' '.join(lines[2:]).strip()
+        if not text or start < 0 or end <= start or end > duration + .25:
+            raise ValueError('TTS subtitle timestamp outside scene')
+        entries.append((offset + start, offset + min(end, duration), text))
+    if not entries:
+        raise ValueError('TTS did not provide timed subtitles')
+    return entries
+
+
 def scene_markup(scene, start, duration):
     esc = lambda x: html.escape(x, quote=True)
     label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
@@ -89,7 +112,14 @@ def scene_markup(scene, start, duration):
 
 def build_html(scenes, total):
     markup = ''.join(scene_markup(s, s['start'], s['duration']) for s in scenes)
-    js = '\n'.join(f'tl.from("#{s["id"]} .scene-body",{{opacity:0,y:24,duration:.45,ease:"power2.out"}},{s["start"]:.3f});' for s in scenes)
+    animations = []
+    for s in scenes:
+        animations.append(f'tl.from("#{s["id"]} .scene-body",{{opacity:0,y:24,duration:.45,ease:"power2.out"}},{s["start"]:.3f});')
+        if s.get('items'):
+            animations.append(f'tl.from("#{s["id"]} .card",{{opacity:0,y:16,duration:.45,stagger:.35,immediateRender:false}},{s["start"]+.5:.3f});')
+        else:
+            animations.append(f'tl.from("#{s["id"]} .graphic",{{opacity:0,scale:.8,duration:.7,immediateRender:false}},{s["start"]+.3:.3f});')
+    js = '\n'.join(animations)
     return '''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>
 @font-face{font-family:Be;src:url(assets/regular.ttf)}@font-face{font-family:Be;src:url(assets/bold.ttf);font-weight:700}*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:#091a26;overflow:hidden}#root{position:relative;width:1920px;height:1080px;overflow:hidden;color:#f8f7ee;font-family:Be,sans-serif;background:radial-gradient(ellipse at 85% 30%,#254f4d,#0b2832 40%,#081824 80%)}.brand{position:absolute;top:65px;left:110px;display:flex;align-items:center;gap:22px;font-size:26px;font-weight:700;color:#f6e4aa}.brand img{width:80px;height:80px;border-radius:50%;background:white;padding:4px}.watermark{position:absolute;right:110px;top:90px;font-size:23px;color:#c2cfc2}.clip{position:absolute;inset:0}.scene-body{position:absolute;top:205px;left:145px;right:145px}.label{font-size:26px;letter-spacing:.14em;color:#e2cb8c;font-weight:700}h1{font-size:67px;line-height:1.18;max-width:1480px;margin:24px 0;color:#fbf9ef}.goldline{width:110px;height:6px;background:#e1c481;margin:20px 0 30px}.cards{display:flex;gap:24px;flex-wrap:wrap;max-width:1530px}.card{display:flex;align-items:center;gap:20px;flex:1 1 30%;min-width:420px;max-width:740px;min-height:112px;padding:24px 30px;border:2px solid #b9cca955;border-radius:20px;background:#b9cca916;font-size:30px;line-height:1.25;font-weight:700}.num{font-size:25px;color:#dfc78e}.graphic{position:relative;width:650px;height:310px}.circle{position:absolute;border-radius:50%;border:3px solid #d8c28766}.one{width:250px;height:250px;left:80px;top:28px}.two{width:250px;height:250px;left:205px;top:28px}.diamond{position:absolute;background:#e0ca8e;transform:rotate(45deg);width:60px;height:60px;left:240px;top:120px}.footer{position:absolute;bottom:60px;left:110px;color:#c4d1c5;font-size:23px}
 </style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="TOTAL" data-width="1920" data-height="1080"><div class="brand"><img src="assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>MARKUP<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div></div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{};const tl=gsap.timeline({paused:true});JS window.__timelines.master=tl;tl.seek(0);</script></body></html>'''.replace('TOTAL', f'{total:.3f}').replace('JS window', js+'\nwindow').replace('MARKUP', markup)
@@ -111,7 +141,8 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
         raw = out/f'voice-{i:02}.wav'; padded = out/f'audio-{i:02}.wav'
         if voice == 'edge':
             mp3 = out/f'voice-{i:02}.mp3'
-            run(['edge-tts', '--voice', voice_name, '--text', scene['narration'], '--write-media', str(mp3)])
+            srt = out/f'voice-{i:02}.srt'
+            run(['edge-tts', '--voice', voice_name, '--text', scene['narration'], '--write-media', str(mp3), '--write-subtitles', str(srt)])
             run(['ffmpeg','-v','error','-y','-i',str(mp3),'-ar','48000','-ac','1',str(raw)])
         else:
             run(['espeak-ng','-v','vi','-s','160','-w',str(raw),scene['narration']])
@@ -119,7 +150,9 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
         frames = math.ceil((audio_duration+PAUSE)*FPS); length = frames/FPS
         run(['ffmpeg','-v','error','-y','-i',str(raw),'-af',f'apad,atrim=duration={length:.6f}','-ar','48000','-ac','1',str(padded)])
         wavs.append(padded); entry = dict(scene, start=cursor, duration=length, audio_duration=audio_duration)
-        processed.append(entry); all_captions.extend(captions(scene['narration'],cursor,audio_duration)); cursor += length
+        processed.append(entry)
+        all_captions.extend(edge_captions(srt,cursor,audio_duration) if voice == 'edge' else captions(scene['narration'],cursor,audio_duration))
+        cursor += length
         if cursor > 240:
             raise ValueError('video exceeds 240 seconds')
     concat = out/'audio-concat.txt'
@@ -127,8 +160,9 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(out/'narration.wav')])
     (out/'index.html').write_text(build_html(processed,cursor), encoding='utf-8')
     (out/'captions.srt').write_text('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{txt}\n' for i,(a,b,txt) in enumerate(all_captions,1)),encoding='utf-8')
-    (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'duration':cursor,'fps':FPS,'subtitle_alignment':'estimated_proportional','scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration']} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
-    print(json.dumps({'job_id':data['job_id'],'scenes':len(processed),'duration':round(cursor,3),'subtitle_alignment':'estimated_proportional'},ensure_ascii=False))
+    alignment = 'edge_tts_boundaries' if voice == 'edge' else 'estimated_proportional'
+    (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'duration':cursor,'fps':FPS,'subtitle_alignment':alignment,'scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration']} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
+    print(json.dumps({'job_id':data['job_id'],'scenes':len(processed),'duration':round(cursor,3),'subtitle_alignment':alignment},ensure_ascii=False))
 
 
 def main():

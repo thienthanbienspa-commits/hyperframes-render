@@ -8,6 +8,10 @@ on:
       - '.github/workflows/video16.yml'
   workflow_dispatch:
     inputs:
+      job:
+        description: 'Tên kịch bản trong video16/jobs (không có .json)'
+        type: string
+        default: demo
       voice:
         description: 'Giọng edge trực tuyến hoặc espeak để kiểm thử'
         type: choice
@@ -41,12 +45,16 @@ jobs:
       - name: Prepare narration and scenes
         env:
           VOICE: ${{ inputs.voice || 'edge' }}
-        run: python tools/video16_prepare.py --job video16/demo.json --logo "$RUNNER_TEMP/triet-logo.png" --voice "$VOICE"
+          JOB_ID: ${{ inputs.job || 'demo' }}
+        run: |
+          if [[ ! "$JOB_ID" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then echo 'Invalid job ID'; exit 1; fi
+          python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo "$RUNNER_TEMP/triet-logo.png" --voice "$VOICE"
       - name: Check and snapshot
         working-directory: .video16-build
         run: |
           ../node_modules/.bin/hyperframes check
-          ../node_modules/.bin/hyperframes snapshot --at 2,8,16,25
+          TIMES=$(python -c 'import json; t=json.load(open("timeline.json")); print(",".join(str(round(s["start"]+min(1,s["duration"]/2),2)) for s in t["scenes"][:12]))')
+          ../node_modules/.bin/hyperframes snapshot --at "$TIMES"
       - name: Render video
         working-directory: .video16-build
         run: ../node_modules/.bin/hyperframes render

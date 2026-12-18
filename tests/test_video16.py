@@ -73,7 +73,8 @@ class VideoTest(unittest.TestCase):
             with patch.object(m,'ROOT',root),patch.object(m,'run',side_effect=fake_speech):m.prepare(copy.deepcopy(DEMO),root/'out','espeak',logo)
             t=json.loads((root/'out/timeline.json').read_text())
             self.assertEqual(len(t['scenes']),2);self.assertAlmostEqual(t['scenes'][1]['start'],t['scenes'][0]['duration'])
-            self.assertGreaterEqual(t['scenes'][0]['duration'],1.45);self.assertAlmostEqual(m.probe(root/'out/narration.wav'),t['duration'],places=2)
+            self.assertGreaterEqual(t['scenes'][0]['duration'],1.45)
+            for i in range(2):self.assertAlmostEqual(m.probe(root/f'out/assets/audio-{i:02}.wav'),t['scenes'][i]['duration'],places=2)
             self.assertEqual(t['subtitle_alignment'],'estimated_proportional')
 
     def test_provided_voice_files(self):
@@ -86,6 +87,7 @@ class VideoTest(unittest.TestCase):
             data=copy.deepcopy(DEMO)
             for scene,name in zip(data['scenes'],('a.wav','b.wav')):scene['audio_file']=name
             with patch.object(m,'ROOT',root):m.prepare(data,root/'out','provided',logo)
-            t=json.loads((root/'out/timeline.json').read_text());self.assertAlmostEqual(m.probe(root/'out/narration.wav'),t['duration'],places=2)
+            t=json.loads((root/'out/timeline.json').read_text())
+            for i in range(2):self.assertAlmostEqual(m.probe(root/f'out/assets/audio-{i:02}.wav'),t['scenes'][i]['duration'],places=2)
 
 if __name__=='__main__':unittest.main()

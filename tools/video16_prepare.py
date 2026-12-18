@@ -151,12 +151,12 @@ def visual_markup(scene):
 
 SCENE_CSS = '''
 @font-face{font-family:Be;src:url(../assets/regular.ttf)}@font-face{font-family:Be;src:url(../assets/bold.ttf);font-weight:700}
-*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#081824;color:#f8f7ee;font-family:Be,"DejaVu Sans",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#081824;color:#f8f7ee;font-family:Be,"DejaVu Sans",sans-serif}.clip{position:absolute;inset:0}
 #root{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(ellipse at 82% 22%,#285451 0,#11343d 34%,#091a26 76%)}
 #root:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d6c28a08 1px,transparent 1px),linear-gradient(#d6c28a08 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(90deg,transparent,#000 40%,#000)}
 .glow{position:absolute;width:620px;height:620px;right:-165px;top:180px;border:1px solid #e2cb8c24;border-radius:50%;box-shadow:0 0 0 58px #e2cb8c08,0 0 0 116px #e2cb8c06}
 .scene{position:absolute;inset:0}.brand{position:absolute;top:54px;left:104px;display:flex;align-items:center;gap:20px;font-size:30px;font-weight:700;letter-spacing:.04em;color:#f4e4b7}.brand img{width:84px;height:84px;border-radius:50%;background:white;padding:4px;object-fit:contain}.watermark{position:absolute;right:104px;top:80px;font-size:28px;color:#c4d2cc;letter-spacing:.02em}
-.scene-body{position:absolute;top:205px;left:140px;right:140px}.label{font-size:30px;letter-spacing:.16em;color:#e2cb8c;font-weight:700}.headline{font-size:68px;line-height:1.15;max-width:1540px;margin:20px 0 22px;color:#fffdf4;font-weight:700;letter-spacing:-.02em}.goldline{width:116px;height:6px;background:#e1c481;margin:0 0 44px;border-radius:8px}.footer{position:absolute;bottom:56px;left:104px;color:#c4d1c5;font-size:28px;letter-spacing:.08em}.scene-progress{position:absolute;bottom:0;left:0;width:100%;height:8px;transform-origin:left center;background:linear-gradient(90deg,#c5a85f,#f4e3b5,#8db7a3)}
+.scene-body{position:absolute;top:205px;left:140px;right:140px}.label{font-size:30px;letter-spacing:.16em;color:#e2cb8c;font-weight:700}.headline{font-size:68px;line-height:1.15;max-width:1540px;margin:20px 0 22px;color:#fffdf4;font-weight:700;letter-spacing:-.02em}.goldline{width:116px;height:6px;background:#e1c481;margin:0 0 44px;border-radius:8px}.footer{position:absolute;bottom:56px;left:104px;color:#c4d1c5;font-size:28px;letter-spacing:.08em}.scene-progress{position:absolute;top:auto;right:auto;bottom:0;left:0;width:100%;height:8px;transform-origin:left center;background:linear-gradient(90deg,#c5a85f,#f4e3b5,#8db7a3)}audio{display:none}
 .concepts,.list-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;max-width:1550px}.concept,.list-card{display:flex;align-items:center;gap:22px;min-height:142px;padding:28px 30px;border:1px solid #d7c38855;border-radius:22px;background:linear-gradient(135deg,#ffffff13,#ffffff05);font-size:34px;line-height:1.22;font-weight:700;box-shadow:0 18px 44px #0002}.num{display:grid;place-items:center;flex:0 0 58px;height:58px;border:1px solid #e2cb8c99;border-radius:50%;font-size:28px;color:#f0d99c;background:#d6c28a12}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:52px;max-width:1480px;position:relative}.compare-card{min-height:250px;padding:38px;display:flex;flex-direction:column;justify-content:space-between;border-radius:28px;border:1px solid #d7c38866;background:linear-gradient(145deg,#ffffff18,#ffffff06);font-size:38px;line-height:1.22;font-weight:700}.compare-card:nth-child(2){border-color:#8fc1a088;background:linear-gradient(145deg,#70b29a27,#ffffff06)}.versus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:88px;height:88px;border-radius:50%;border:2px solid #0b2630;background:#dfc78e;color:#12262a;font-size:30px;font-weight:700}
 .steps{display:flex;align-items:stretch;gap:26px;max-width:1550px;position:relative}.step{position:relative;flex:1;min-height:190px;padding:28px 26px;border:1px solid #d7c38855;border-radius:22px;background:#ffffff0d;display:flex;flex-direction:column;justify-content:space-between;gap:24px;font-size:33px;line-height:1.2;font-weight:700}.step:not(:last-child):after{content:"";position:absolute;right:-29px;top:50%;width:30px;height:3px;background:#dfc78e}.step-no{font-size:30px;color:#e5ce91}
@@ -179,8 +179,8 @@ def scene_html(scene):
     body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
 <div class="scene-body"><div class="label">{label}</div><h1 class="headline">{esc(scene['headline'])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>
-<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div></div>'''
-    timeline = f'''tl.from("#{sid}-scene .scene-body",{{opacity:0,y:30,duration:.55,ease:"power2.out"}},.08);
+<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" data-start="0" data-duration="{duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
+    timeline = f'''tl.fromTo("#{sid}-scene .scene-body",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.55,ease:"power2.out",immediateRender:false}},.08);
 tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
 tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);
 tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
@@ -189,7 +189,7 @@ tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease
 
 def group_html(comp_id, children, duration):
     mounts = ''.join(
-        f'<div id="mount-{esc(item["id"])}" data-composition-id="{esc(item["id"])}" data-composition-src="{esc(item["src"])}" data-start="{item["start"]:.3f}" data-duration="{item["duration"]:.3f}" data-track-index="{i}"></div>'
+        f'<div class="clip" id="mount-{esc(item["id"])}" data-composition-id="{esc(item["id"])}" data-composition-src="{esc(item["src"])}" data-start="{item["start"]:.3f}" data-duration="{item["duration"]:.3f}" data-track-index="{i}"></div>'
         for i, item in enumerate(children)
     )
     return composition_shell(comp_id, duration, mounts).replace('TIMELINE', '')
@@ -220,10 +220,10 @@ def build_compositions(scenes, total, out):
         (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration), encoding='utf-8')
         chapters.append(dict(id=cid, src=f'compositions/{cid}.html', start=start, duration=duration))
     mounts = ''.join(
-        f'<div id="mount-{x["id"]}" data-composition-id="{x["id"]}" data-composition-src="{x["src"]}" data-start="{x["start"]:.3f}" data-duration="{x["duration"]:.3f}" data-track-index="{i}"></div>'
+        f'<div class="clip" id="mount-{x["id"]}" data-composition-id="{x["id"]}" data-composition-src="{x["src"]}" data-start="{x["start"]:.3f}" data-duration="{x["duration"]:.3f}" data-track-index="{i}"></div>'
         for i, x in enumerate(chapters)
     )
-    root = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>html,body,#root{{margin:0;width:1920px;height:1080px;overflow:hidden;background:#091a26}}#root{{position:relative}}</style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="{total:.3f}" data-width="1920" data-height="1080">{mounts}</div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});tl.fromTo("#root",{{backgroundColor:"#091a26"}},{{backgroundColor:"#102a32",duration:{total:.3f},ease:"none"}},0);window.__timelines.master=tl;tl.seek(0);</script></body></html>'''
+    root = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>html,body,#root{{margin:0;width:1920px;height:1080px;overflow:hidden;background:#091a26}}#root{{position:relative}}.clip{{position:absolute;inset:0}}</style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="{total:.3f}" data-width="1920" data-height="1080">{mounts}</div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});tl.fromTo("#root",{{backgroundColor:"#091a26"}},{{backgroundColor:"#102a32",duration:{total:.3f},ease:"none"}},0);window.__timelines.master=tl;tl.seek(0);</script></body></html>'''
     (out/'index.html').write_text(root, encoding='utf-8')
 
 
@@ -238,9 +238,9 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     assets = out/'assets'; assets.mkdir(parents=True, exist_ok=True)
     for src, name in [(logo, 'logo.png'), (ROOT/'assets/fonts/BeVietnamPro-Regular.ttf','regular.ttf'), (ROOT/'assets/fonts/BeVietnamPro-Bold.ttf','bold.ttf'), (ROOT/'vendor/gsap.min.js','gsap.min.js')]:
         shutil.copyfile(src, assets/name)
-    processed = []; cursor = 0; all_captions = []; wavs = []
+    processed = []; cursor = 0; all_captions = []
     for i, scene in enumerate(data['scenes']):
-        raw = out/f'voice-{i:02}.wav'; padded = out/f'audio-{i:02}.wav'
+        raw = out/f'voice-{i:02}.wav'; padded = assets/f'audio-{i:02}.wav'
         if voice == 'edge':
             mp3 = out/f'voice-{i:02}.mp3'
             srt = out/f'voice-{i:02}.srt'
@@ -253,15 +253,16 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
         audio_duration = probe(raw)
         frames = math.ceil((audio_duration+PAUSE)*FPS); length = frames/FPS
         run(['ffmpeg','-v','error','-y','-i',str(raw),'-af',f'apad,atrim=duration={length:.6f}','-ar','48000','-ac','1',str(padded)])
-        wavs.append(padded); entry = dict(scene, start=cursor, duration=length, audio_duration=audio_duration)
+        entry = dict(scene, start=cursor, duration=length, audio_duration=audio_duration, audio_filename=padded.name)
         processed.append(entry)
         all_captions.extend(edge_captions(srt,cursor,audio_duration) if voice == 'edge' else captions(scene['narration'],cursor,audio_duration))
         cursor += length
         if cursor > 240:
             raise ValueError('video exceeds 240 seconds')
-    concat = out/'audio-concat.txt'
-    concat.write_text(''.join(f"file '{p.name}'\n" for p in wavs), encoding='utf-8')
-    run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(out/'narration.wav')])
+    # Remove TTS intermediates; composition assets below are the only audio files
+    # HyperFrames needs to inspect and render.
+    for path in out.glob('voice-*'):
+        path.unlink()
     (out/'compositions').mkdir(parents=True, exist_ok=True)
     build_compositions(processed,cursor,out)
     for i in range(len(all_captions) - 1):

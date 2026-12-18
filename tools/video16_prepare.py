@@ -114,29 +114,117 @@ def voice_asset(scene):
     return path
 
 
-def scene_markup(scene, start, duration):
-    esc = lambda x: html.escape(x, quote=True)
-    label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
+def esc(value):
+    return html.escape(str(value), quote=True)
+
+
+def visual_markup(scene):
+    """Choose a reusable visual grammar from the scene type and script data."""
     items = scene.get('items', [])
-    cards = ''.join(f'<div class="card"><span class="num">{i:02}</span><span>{esc(item)}</span></div>' for i, item in enumerate(items, 1))
-    if not cards:
-        cards = '<div class="graphic"><span class="circle one"></span><span class="circle two"></span><span class="diamond"></span></div>'
-    return f'<div class="clip scene" id="{esc(scene["id"])}" data-start="{start:.3f}" data-duration="{duration:.3f}" data-track-index="0"><div class="scene-body"><div class="label">{label}</div><h1>{esc(scene["headline"])}</h1><div class="goldline"></div><div class="cards {esc(scene["type"])}">{cards}</div></div></div>'
+    if scene['type'] == 'comparison':
+        return '<div class="compare">' + ''.join(
+            f'<div class="compare-card"><span class="num">0{i+1}</span><span>{esc(value)}</span></div>'
+            for i, value in enumerate(items)
+        ) + '<span class="versus">VS</span></div>'
+    if scene['type'] == 'steps':
+        return '<div class="steps">' + ''.join(
+            f'<div class="step"><span class="step-no">{i+1:02}</span><span>{esc(value)}</span></div>'
+            for i, value in enumerate(items)
+        ) + '</div>'
+    if scene['type'] == 'numbered_list':
+        return '<div class="list-grid">' + ''.join(
+            f'<div class="list-card"><span class="num">{i+1:02}</span><span>{esc(value)}</span></div>'
+            for i, value in enumerate(items)
+        ) + '</div>'
+    if scene['type'] == 'quote':
+        text = items[0] if items else scene['headline']
+        return f'<div class="quote"><span class="quote-mark">“</span><span>{esc(text)}</span><i></i></div>'
+    if items:
+        return '<div class="concepts">' + ''.join(
+            f'<div class="concept"><span class="concept-dot">{i+1:02}</span><span>{esc(value)}</span></div>'
+            for i, value in enumerate(items)
+        ) + '</div>'
+    if scene['type'] == 'cta':
+        return '<div class="cta-orbit"><span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="orbit-core">CÙNG<br>PHÁT TRIỂN</span></div>'
+    return '<div class="concept-map"><span class="map-node node-a">NHẬN DIỆN</span><span class="map-line"></span><span class="map-node node-b">THẤU HIỂU</span><span class="map-line"></span><span class="map-node node-c">HÀNH ĐỘNG</span></div>'
 
 
-def build_html(scenes, total):
-    markup = ''.join(scene_markup(s, s['start'], s['duration']) for s in scenes)
-    animations = []
-    for s in scenes:
-        animations.append(f'tl.from("#{s["id"]} .scene-body",{{opacity:0,y:24,duration:.45,ease:"power2.out"}},{s["start"]:.3f});')
-        if s.get('items'):
-            animations.append(f'tl.from("#{s["id"]} .card",{{opacity:0,y:16,duration:.45,stagger:.35,immediateRender:false}},{s["start"]+.5:.3f});')
-        else:
-            animations.append(f'tl.from("#{s["id"]} .graphic",{{opacity:0,scale:.8,duration:.7,immediateRender:false}},{s["start"]+.3:.3f});')
-    js = '\n'.join(animations)
-    return '''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>
-@font-face{font-family:Be;src:url(assets/regular.ttf)}@font-face{font-family:Be;src:url(assets/bold.ttf);font-weight:700}*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:#091a26;overflow:hidden}#root{position:relative;width:1920px;height:1080px;overflow:hidden;color:#f8f7ee;font-family:Be,sans-serif;background:radial-gradient(ellipse at 85% 30%,#254f4d,#0b2832 40%,#081824 80%)}.brand{position:absolute;top:65px;left:110px;display:flex;align-items:center;gap:22px;font-size:26px;font-weight:700;color:#f6e4aa}.brand img{width:80px;height:80px;border-radius:50%;background:white;padding:4px}.watermark{position:absolute;right:110px;top:90px;font-size:23px;color:#c2cfc2}.clip{position:absolute;inset:0}.scene-body{position:absolute;top:205px;left:145px;right:145px}.label{font-size:26px;letter-spacing:.14em;color:#e2cb8c;font-weight:700}h1{font-size:67px;line-height:1.18;max-width:1480px;margin:24px 0;color:#fbf9ef}.goldline{width:110px;height:6px;background:#e1c481;margin:20px 0 30px}.cards{display:flex;gap:24px;flex-wrap:wrap;max-width:1530px}.card{display:flex;align-items:center;gap:20px;flex:1 1 30%;min-width:420px;max-width:740px;min-height:112px;padding:24px 30px;border:2px solid #b9cca955;border-radius:20px;background:#b9cca916;font-size:30px;line-height:1.25;font-weight:700}.num{font-size:25px;color:#dfc78e}.graphic{position:relative;width:650px;height:310px}.circle{position:absolute;border-radius:50%;border:3px solid #d8c28766}.one{width:250px;height:250px;left:80px;top:28px}.two{width:250px;height:250px;left:205px;top:28px}.diamond{position:absolute;background:#e0ca8e;transform:rotate(45deg);width:60px;height:60px;left:240px;top:120px}.footer{position:absolute;bottom:60px;left:110px;color:#c4d1c5;font-size:23px}
-</style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="TOTAL" data-width="1920" data-height="1080"><div class="brand"><img src="assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>MARKUP<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div></div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{};const tl=gsap.timeline({paused:true});JS window.__timelines.master=tl;tl.seek(0);</script></body></html>'''.replace('TOTAL', f'{total:.3f}').replace('JS window', js+'\nwindow').replace('MARKUP', markup)
+SCENE_CSS = '''
+@font-face{font-family:Be;src:url(../assets/regular.ttf)}@font-face{font-family:Be;src:url(../assets/bold.ttf);font-weight:700}
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#081824;color:#f8f7ee;font-family:Be,"DejaVu Sans",sans-serif}
+.composition{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(ellipse at 82% 22%,#285451 0,#11343d 34%,#091a26 76%)}
+.composition:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d6c28a08 1px,transparent 1px),linear-gradient(#d6c28a08 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(90deg,transparent,#000 40%,#000)}
+.glow{position:absolute;width:620px;height:620px;right:-165px;top:180px;border:1px solid #e2cb8c24;border-radius:50%;box-shadow:0 0 0 58px #e2cb8c08,0 0 0 116px #e2cb8c06}
+.scene{position:absolute;inset:0}.brand{position:absolute;top:54px;left:104px;display:flex;align-items:center;gap:20px;font-size:30px;font-weight:700;letter-spacing:.04em;color:#f4e4b7}.brand img{width:84px;height:84px;border-radius:50%;background:white;padding:4px;object-fit:contain}.watermark{position:absolute;right:104px;top:80px;font-size:28px;color:#c4d2cc;letter-spacing:.02em}
+.scene-body{position:absolute;top:205px;left:140px;right:140px}.label{font-size:30px;letter-spacing:.16em;color:#e2cb8c;font-weight:700}.headline{font-size:68px;line-height:1.15;max-width:1540px;margin:20px 0 22px;color:#fffdf4;font-weight:700;letter-spacing:-.02em}.goldline{width:116px;height:6px;background:#e1c481;margin:0 0 44px;border-radius:8px}.footer{position:absolute;bottom:56px;left:104px;color:#c4d1c5;font-size:28px;letter-spacing:.08em}.scene-progress{position:absolute;bottom:0;left:0;width:100%;height:8px;transform-origin:left center;background:linear-gradient(90deg,#c5a85f,#f4e3b5,#8db7a3)}
+.concepts,.list-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;max-width:1550px}.concept,.list-card{display:flex;align-items:center;gap:22px;min-height:142px;padding:28px 30px;border:1px solid #d7c38855;border-radius:22px;background:linear-gradient(135deg,#ffffff13,#ffffff05);font-size:34px;line-height:1.22;font-weight:700;box-shadow:0 18px 44px #0002}.num{display:grid;place-items:center;flex:0 0 58px;height:58px;border:1px solid #e2cb8c99;border-radius:50%;font-size:28px;color:#f0d99c;background:#d6c28a12}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:52px;max-width:1480px;position:relative}.compare-card{min-height:250px;padding:38px;display:flex;flex-direction:column;justify-content:space-between;border-radius:28px;border:1px solid #d7c38866;background:linear-gradient(145deg,#ffffff18,#ffffff06);font-size:38px;line-height:1.22;font-weight:700}.compare-card:nth-child(2){border-color:#8fc1a088;background:linear-gradient(145deg,#70b29a27,#ffffff06)}.versus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:88px;height:88px;border-radius:50%;border:2px solid #0b2630;background:#dfc78e;color:#12262a;font-size:30px;font-weight:700}
+.steps{display:flex;align-items:stretch;gap:26px;max-width:1550px;position:relative}.step{position:relative;flex:1;min-height:190px;padding:28px 26px;border:1px solid #d7c38855;border-radius:22px;background:#ffffff0d;display:flex;flex-direction:column;justify-content:space-between;gap:24px;font-size:33px;line-height:1.2;font-weight:700}.step:not(:last-child):after{content:"";position:absolute;right:-29px;top:50%;width:30px;height:3px;background:#dfc78e}.step-no{font-size:30px;color:#e5ce91}
+.quote{position:relative;max-width:1320px;padding:50px 58px 54px 100px;border-left:5px solid #e1c481;background:linear-gradient(90deg,#d6c28a18,transparent);font-size:48px;font-weight:700;line-height:1.25}.quote-mark{position:absolute;left:28px;top:18px;font-size:84px;color:#e1c481}.quote i{display:block;width:110px;height:5px;margin-top:32px;background:#e1c481}
+.concept-map{display:flex;align-items:center;gap:22px;max-width:1500px}.map-node{padding:30px 34px;border:1px solid #d7c38877;border-radius:999px;background:#ffffff0d;font-size:32px;font-weight:700;white-space:nowrap}.node-b{background:#d6c28a;color:#12262a}.map-line{height:3px;flex:1;min-width:45px;background:linear-gradient(90deg,#d6c28a55,#d6c28a)}
+.cta-orbit{position:relative;width:360px;height:300px;margin-left:70px}.orbit{position:absolute;left:26px;top:0;width:260px;height:260px;border:2px solid #dfc78e66;border-radius:50%}.orbit-b{left:84px;top:38px;border-color:#8fc1a088}.orbit-core{position:absolute;left:69px;top:78px;width:160px;height:160px;display:grid;place-content:center;text-align:center;border-radius:50%;background:#e1c481;color:#10252c;font-size:30px;line-height:1.15;font-weight:700}
+'''
+
+
+def composition_shell(comp_id, duration, body, css=SCENE_CSS):
+    return f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>{css}</style></head><body>
+<div class="composition" data-composition-id="{esc(comp_id)}" data-width="1920" data-height="1080" data-duration="{duration:.3f}">{body}</div>
+<script src="../assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});TIMELINE
+window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
+
+
+def scene_html(scene):
+    sid, duration = scene['id'], scene['duration']
+    label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
+    body = f'''<div class="glow" data-layout-ignore="true"></div><div class="scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
+<div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
+<div class="scene-body"><div class="label">{label}</div><h1 class="headline">{esc(scene['headline'])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>
+<div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div></div>'''
+    timeline = f'''tl.from("#{sid}-scene .scene-body",{{opacity:0,y:30,duration:.55,ease:"power2.out"}},.08);
+tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
+tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);
+tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
+    return composition_shell(sid, duration, body).replace('TIMELINE', timeline)
+
+
+def group_html(comp_id, children, duration):
+    mounts = ''.join(
+        f'<div id="mount-{esc(item["id"])}" data-composition-id="{esc(item["id"])}" data-composition-src="{esc(item["src"])}" data-start="{item["start"]:.3f}" data-duration="{item["duration"]:.3f}" data-track-index="{i}"></div>'
+        for i, item in enumerate(children)
+    )
+    return composition_shell(comp_id, duration, mounts).replace('TIMELINE', '')
+
+
+def build_compositions(scenes, total, out):
+    """Build a balanced 3×3 composition tree so every track stays reviewable."""
+    for scene in scenes:
+        (out/'compositions'/f'{scene["id"]}.html').write_text(scene_html(scene), encoding='utf-8')
+    # Groups contain at most three scenes; chapters contain at most three groups;
+    # the master contains at most three chapters (capacity: 27 scenes).
+    groups = []
+    for g, offset in enumerate(range(0, len(scenes), 3), 1):
+        batch = scenes[offset:offset+3]
+        start = batch[0]['start']
+        duration = batch[-1]['start'] + batch[-1]['duration'] - start
+        children = [dict(id=s['id'], src=f'compositions/{s["id"]}.html', start=s['start']-start, duration=s['duration']) for s in batch]
+        cid = f'segment-{g:02}'
+        (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration), encoding='utf-8')
+        groups.append(dict(id=cid, src=f'compositions/{cid}.html', start=start, duration=duration))
+    chapters = []
+    for c, offset in enumerate(range(0, len(groups), 3), 1):
+        batch = groups[offset:offset+3]
+        start = batch[0]['start']
+        duration = batch[-1]['start'] + batch[-1]['duration'] - start
+        children = [dict(id=x['id'], src=f'compositions/{x["id"]}.html', start=x['start']-start, duration=x['duration']) for x in batch]
+        cid = f'chapter-{c:02}'
+        (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration), encoding='utf-8')
+        chapters.append(dict(id=cid, src=f'compositions/{cid}.html', start=start, duration=duration))
+    mounts = ''.join(
+        f'<div id="mount-{x["id"]}" data-composition-id="{x["id"]}" data-composition-src="{x["src"]}" data-start="{x["start"]:.3f}" data-duration="{x["duration"]:.3f}" data-track-index="{i}"></div>'
+        for i, x in enumerate(chapters)
+    )
+    root = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>html,body,#root{{margin:0;width:1920px;height:1080px;overflow:hidden;background:#091a26}}#root{{position:relative}}</style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="{total:.3f}" data-width="1920" data-height="1080">{mounts}</div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});tl.fromTo("#root",{{backgroundColor:"#091a26"}},{{backgroundColor:"#102a32",duration:{total:.3f},ease:"none"}},0);window.__timelines.master=tl;tl.seek(0);</script></body></html>'''
+    (out/'index.html').write_text(root, encoding='utf-8')
 
 
 def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
@@ -174,7 +262,8 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     concat = out/'audio-concat.txt'
     concat.write_text(''.join(f"file '{p.name}'\n" for p in wavs), encoding='utf-8')
     run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(out/'narration.wav')])
-    (out/'index.html').write_text(build_html(processed,cursor), encoding='utf-8')
+    (out/'compositions').mkdir(parents=True, exist_ok=True)
+    build_compositions(processed,cursor,out)
     for i in range(len(all_captions) - 1):
         a, b, txt = all_captions[i]
         next_start = all_captions[i+1][0]

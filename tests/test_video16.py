@@ -26,8 +26,32 @@ class VideoTest(unittest.TestCase):
         self.assertEqual(captions[0][0],2);self.assertAlmostEqual(captions[-1][1],5)
         self.assertLessEqual(captions[0][1],captions[1][0]+.0001)
         s=dict(DEMO['scenes'][0],start=0,duration=3)
-        output=m.build_html([s],3)
+        output=m.scene_html(s)
         self.assertIn('&lt;script&gt;',output);self.assertNotIn('Xin chào <script>',output)
+        self.assertIn('scene-progress',output)
+    def test_visual_grammar_and_balanced_composition_tree(self):
+        scenes=[];cursor=0
+        types=['intro','definition','comparison','numbered_list','steps','quote','cta']*2
+        for i,kind in enumerate(types):
+            duration=4.0
+            scene={'id':f'scene-{i:02}','type':kind,'headline':f'Tiêu đề {i}','start':cursor,'duration':duration,'items':['Một','Hai','Ba'] if kind in ('comparison','numbered_list','steps') else []}
+            if kind=='comparison':scene['items']=['Cách cũ','Cách mới']
+            if kind=='quote':scene['items']=['Một suy ngẫm ngắn']
+            scenes.append(scene);cursor+=duration
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/'compositions').mkdir()
+            m.build_compositions(scenes,cursor,root)
+            index=(root/'index.html').read_text()
+            self.assertEqual(index.count('data-composition-src='),2)
+            self.assertTrue((root/'compositions/scene-02.html').is_file())
+            self.assertIn('versus', (root/'compositions/scene-02.html').read_text())
+            self.assertIn('list-grid', (root/'compositions/scene-03.html').read_text())
+            self.assertIn('steps', (root/'compositions/scene-04.html').read_text())
+            self.assertIn('quote-mark', (root/'compositions/scene-05.html').read_text())
+            for path in (root/'compositions').glob('segment-*.html'):
+                self.assertLessEqual(path.read_text().count('data-composition-src='),3)
+            for path in (root/'compositions').glob('chapter-*.html'):
+                self.assertLessEqual(path.read_text().count('data-composition-src='),3)
     def test_edge_subtitle_offsets_and_bad_timestamps(self):
         with tempfile.TemporaryDirectory() as d:
             srt=Path(d)/'speech.srt'

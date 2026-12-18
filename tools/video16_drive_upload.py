@@ -13,11 +13,12 @@ from pathlib import Path
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
+FILES_URL = "https://www.googleapis.com/drive/v3/files"
 FOLDER_ID = re.compile(r"^[A-Za-z0-9_-]{10,200}$")
 
 
-def request_json(url, data, headers, timeout):
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+def request_json(url, data, headers, timeout, method="POST"):
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
@@ -42,7 +43,49 @@ def access_token(client_id, client_secret, refresh_token):
     return token
 
 
-def upload(path, folder_id, token):
+def find_existing(path, folder_id, token):
+    name = path.name.replace("\\", "\\\\").replace("'", "\\'")
+    query = f"'{folder_id}' in parents and name = '{name}' and trashed = false"
+    params = urllib.parse.urlencode({
+        "q": query,
+        "fields": "files(id,name,mimeType,size,parents)",
+        "pageSize": 2,
+        "orderBy": "modifiedTime desc",
+    })
+    payload = request_json(
+        f"{FILES_URL}?{params}",
+        None,
+        {"Authorization": f"Bearer {token}"},
+        60,
+        method="GET",
+    )
+    files = payload.get("files", [])
+    return files[0] if files else None
+
+
+def replace_media(path, existing, folder_id, token):
+    file_id = existing.get("id", "")
+    if not file_id:
+        raise RuntimeError("Drive search returned a file without an ID")
+    query = urllib.parse.urlencode({"uploadType": "media", "fields": "id,name,mimeType,size,parents"})
+    result = request_json(
+        f"{UPLOAD_URL}/{urllib.parse.quote(file_id, safe='')}?{query}",
+        path.read_bytes(),
+        {"Authorization": f"Bearer {token}", "Content-Type": "video/mp4"},
+        600,
+        method="PATCH",
+    )
+    if result.get("mimeType") != "video/mp4" or folder_id not in result.get("parents", []):
+        raise RuntimeError("Drive updated a file outside the expected folder")
+    result["_upload_action"] = "updated"
+    return result
+
+
+def upload(path, folder_id, token, upsert=False):
+    if upsert:
+        existing = find_existing(path, folder_id, token)
+        if existing:
+            return replace_media(path, existing, folder_id, token)
     boundary = "codex_video16_" + uuid.uuid4().hex
     metadata = json.dumps({"name": path.name, "mimeType": "video/mp4", "parents": [folder_id]}, separators=(",", ":")).encode("utf-8")
     media = path.read_bytes()
@@ -60,6 +103,7 @@ def upload(path, folder_id, token):
     )
     if result.get("mimeType") != "video/mp4" or folder_id not in result.get("parents", []):
         raise RuntimeError("Drive returned a file outside the expected folder")
+    result["_upload_action"] = "created"
     return result
 
 
@@ -76,6 +120,7 @@ def record_status(path, summary):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", required=True)
+    parser.add_argument("--upsert", action="store_true", help="replace an existing Drive video with the same name in the target folder")
     args = parser.parse_args()
     path = Path(args.file).resolve()
     folder_id = os.environ.get("GDRIVE_FOLDER_ID", "")
@@ -97,9 +142,10 @@ def main():
         print(json.dumps(summary, ensure_ascii=False))
         return
     try:
-        result = upload(path, folder_id, access_token(client_id, client_secret, refresh_token))
+        result = upload(path, folder_id, access_token(client_id, client_secret, refresh_token), upsert=args.upsert)
         summary = {
             "status": "uploaded",
+            "action": result.get("_upload_action", "created"),
             "name": result.get("name", path.name),
             "mime_type": result.get("mimeType"),
             "size_bytes": int(result.get("size", path.stat().st_size)),

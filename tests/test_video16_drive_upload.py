@@ -31,6 +31,20 @@ class DriveUploadTest(unittest.TestCase):
             self.assertIn(b'fake-mp4-bytes', body)
             self.assertEqual(headers['Authorization'], 'Bearer access-value')
 
+    def test_upsert_replaces_existing_same_name_video(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mp4=Path(folder)/'sample.mp4'
+            mp4.write_bytes(b'new-video-bytes')
+            existing={'id':'existing-file','name':'sample.mp4','mimeType':'video/mp4','parents':['folder-id']}
+            updated={'id':'existing-file','name':'sample.mp4','mimeType':'video/mp4','size':'15','parents':['folder-id']}
+            with patch.object(drive_upload,'request_json',side_effect=[{'files':[existing]},updated]) as request:
+                result=drive_upload.upload(mp4,'folder-id','access-value',upsert=True)
+            self.assertEqual(result['_upload_action'],'updated')
+            self.assertEqual(request.call_count,2)
+            self.assertEqual(request.call_args_list[0].args[4],'GET')
+            self.assertEqual(request.call_args_list[1].args[4],'PATCH')
+            self.assertEqual(request.call_args_list[1].args[1],b'new-video-bytes')
+
     def test_missing_oauth_records_skip_in_artifact_result(self):
         with tempfile.TemporaryDirectory() as folder:
             mp4=Path(folder)/'sample-shorts.mp4'

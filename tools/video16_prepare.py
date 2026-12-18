@@ -226,7 +226,7 @@ def composition_css(width, height):
 def composition_shell(comp_id, duration, body, width=1920, height=1080):
     css = composition_css(width, height)
     return f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>{css}</style></head><body>
-<div id="root" data-composition-id="{esc(comp_id)}" data-width="{width}" data-height="{height}" data-duration="{duration:.3f}">{body}</div>''
+<div id="root" data-composition-id="{esc(comp_id)}" data-width="{width}" data-height="{height}" data-duration="{duration:.3f}">{body}</div>
 <script src="../assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});TIMELINE
 window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
 

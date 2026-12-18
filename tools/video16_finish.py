@@ -14,7 +14,7 @@ def _srt_seconds(value):
 
 def _caption_midpoints(path, max_samples=3):
     entries = []
-    for block in path.read_text(encoding='utf-8-sig').strip().split('\\n\\n'):
+    for block in path.read_text(encoding='utf-8-sig').strip().split('\n\n'):
         lines = block.splitlines()
         if len(lines) < 3 or ' --> ' not in lines[1] or not any(line.strip() for line in lines[2:]):
             continue

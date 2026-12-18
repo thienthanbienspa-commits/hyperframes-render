@@ -8,6 +8,10 @@ Thời lượng cảnh lấy từ ffprobe của từng đoạn audio và một k
 
 Trên GitHub Actions, PR chạy pipeline với edge để kiểm thử giọng đọc; nếu dịch vụ TTS không truy cập được thì job thất bại. Sau khi workflow có trên `main`, chạy Actions → Video 16x9 → Run workflow, chọn tên JSON trong `video16/jobs`. Tác vụ gửi lời đọc tới dịch vụ TTS và chưa tự động publish. Không đưa thông tin riêng tư vào repo public. Artifact giữ 14 ngày. Luồng upload Google Drive chưa được cấu hình.
 
+`long-validation.json` là kịch bản QA 20 cảnh (dự kiến 2–3 phút). Mỗi lần push thay đổi video lên nhánh `codex/video16-p0`, workflow chọn job này để kiểm chứng thời lượng dài; PR vẫn chạy mẫu ngắn. Sau khi chuyển P0 sang nhánh chính, có thể chạy kịch bản QA qua `workflow_dispatch` như các job khác.
+
+Tự lưu lên thư mục Video ngang 16:9 khi chạy Actions cần thêm 3 repository secrets: `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`. Workflow đã trỏ vào folder ID Video ngang 16:9. OAuth refresh token phải được cấp cho đúng tài khoản Drive và có quyền tạo file trong thư mục đích; không dán token vào JSON kịch bản hoặc commit vào repo. Nếu secrets chưa có, Actions bỏ qua bước Drive và vẫn giữ MP4 trong artifact.
+
 Giọng có sẵn: đặt file vào `video16/voiceovers/`, chọn `--voice provided` và đặt `audio_file` là tên file WAV/MP3/M4A trong mỗi cảnh. File phải khớp lời đọc, repo chỉ kiểm tra thời lượng chứ không xác minh nội dung lời nói. Để dùng trong Actions cần cung cấp file cho runner bằng nguồn hợp lệ; không commit file riêng tư vào repo public.
 
 Logo thử nghiệm `assets/logo.png` là bản 80×80 trích từ video render trước dùng logo website anh cung cấp; độ phân giải thấp. Thay bằng PNG gốc được duyệt khi có, để tăng chất lượng và tránh phụ thuộc website khi chạy.

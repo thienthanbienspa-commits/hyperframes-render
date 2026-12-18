@@ -12,6 +12,13 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 DEMO={'version':'1.0','brand':'thay-triet','job_id':'test-001','scenes':[{'id':'a','type':'intro','headline':'Xin chào <script>','narration':'Một hai ba bốn năm sáu bảy tám.'},{'id':'b','type':'comparison','headline':'Hai lựa chọn','narration':'Một bài kiểm tra khác.','items':['Một','Hai']}]}
 
 class VideoTest(unittest.TestCase):
+    def test_long_validation_job_uses_supported_schema_and_bounds(self):
+        job=Path(__file__).parents[1]/'video16/jobs/long-validation.json'
+        data=json.loads(job.read_text(encoding='utf-8'))
+        m.validate(data)
+        self.assertEqual(len(data['scenes']),20)
+        self.assertLess(sum(len(scene['narration']) for scene in data['scenes']),3000)
+
     def test_validate_rejects_invalid_and_duplicate_scene(self):
         m.validate(copy.deepcopy(DEMO))
         x=copy.deepcopy(DEMO);x['scenes'][1]['id']='a'

@@ -6,6 +6,14 @@ on:
       - 'tools/video16_*.py'
       - 'tests/test_video16.py'
       - '.github/workflows/video16.yml'
+  push:
+    branches:
+      - codex/video16-p0
+    paths:
+      - 'video16/**'
+      - 'tools/video16_*.py'
+      - 'tests/test_video16.py'
+      - '.github/workflows/video16.yml'
   workflow_dispatch:
     inputs:
       job:
@@ -39,11 +47,11 @@ jobs:
           sudo apt-get install -y ffmpeg espeak-ng
           python -m pip install -r video16/requirements.txt
       - name: Test schema and timing
-        run: python -m unittest discover -s tests -p test_video16.py -v
+        run: python -m unittest discover -s tests -p 'test_video16*.py' -v
       - name: Prepare narration and scenes
         env:
           VOICE: ${{ inputs.voice || 'edge' }}
-          JOB_ID: ${{ inputs.job || 'demo' }}
+          JOB_ID: ${{ inputs.job || (github.event_name == 'push' && 'long-validation') || 'demo' }}
         run: |
           if [[ ! "$JOB_ID" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then echo 'Invalid job ID'; exit 1; fi
           python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo video16/assets/logo.png --voice "$VOICE"
@@ -58,6 +66,18 @@ jobs:
         run: ../node_modules/.bin/hyperframes render
       - name: Mux and verify
         run: python tools/video16_finish.py --project .video16-build
+      - name: Upload to Google Drive when credentials are configured
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: 1eQPtzWO6t_xUtgre-SfiLRWWsIw1LcFl
+        run: |
+          if [[ -z "$GDRIVE_CLIENT_ID" || -z "$GDRIVE_CLIENT_SECRET" || -z "$GDRIVE_REFRESH_TOKEN" ]]; then
+            echo 'Drive upload skipped: configure GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET and GDRIVE_REFRESH_TOKEN repository secrets.'
+            exit 0
+          fi
+          python tools/video16_drive_upload.py --file .video16-build/output/$(python -c 'import json; print(json.load(open(".video16-build/output/timeline.json"))["job_id"] + ".mp4")')
       - name: Upload result
         uses: actions/upload-artifact@v4
         with:

@@ -17,7 +17,7 @@ def main():
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','1','-i',str(concat),'-c','copy',str(narration)],cwd=assets,check=True,timeout=180)
     concat.unlink()
     width=timeline.get('width',1920);height=timeline.get('height',1080)
-    subtitle_style=("Fontname=DejaVu Sans,Fontsize=48,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H0008141D,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginL=72,MarginR=170,MarginV=350" if height>width else "Fontname=DejaVu Sans,Fontsize=30,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00102028,BorderStyle=3,Outline=2,Shadow=1,MarginV=54")
+    subtitle_style=("Fontname=DejaVu Sans,Fontsize=48,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H0008141D,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginL=130,MarginR=240,MarginV=350" if height>width else "Fontname=DejaVu Sans,Fontsize=30,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00102028,BorderStyle=3,Outline=2,Shadow=1,MarginV=54")
     # Paths passed to subtitles are fixed relative to cwd, not user-supplied filter expressions.
     cmd=['ffmpeg','-v','error','-y','-i',str(videos[0]),'-i',str(narration),'-vf',f"subtitles=filename=captions.srt:force_style='{subtitle_style}'",'-map','0:v:0','-map','1:a:0','-c:v','libx264','-crf','19','-preset','veryfast','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',str(target)]
     subprocess.run(cmd,cwd=root,check=True,timeout=900)

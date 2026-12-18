@@ -120,15 +120,18 @@ jobs:
             echo "Drive upload did not run because an earlier build step failed." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload result
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: video16-${{ github.run_id }}
           path: |
             .video16-build/output/
+            .video16-build/captions.srt
+            .video16-build/timeline.json
             .video16-build/.hyperframes/artifacts/snapshots/**/*.png
             .video16-build/**/contact-sheet.jpg
           include-hidden-files: true
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
       - name: Require Drive upload when requested
         if: ${{ inputs.require_drive == true && steps.drive_upload.outputs.status != 'uploaded' }}

@@ -15,6 +15,7 @@ ID = re.compile(r'^[a-z0-9][a-z0-9_-]{0,47}$')
 VOICE = re.compile(r'^vi-VN-[A-Za-z]+Neural$')
 FPS = 30
 PAUSE = 0.45
+FORMATS = {'landscape': (1920, 1080), 'shorts': (1080, 1920)}
 
 
 def validate(data):
@@ -190,15 +191,47 @@ SCENE_CSS = '''
 .cta-orbit{position:relative;width:360px;height:300px;margin-left:70px}.orbit{position:absolute;left:26px;top:0;width:260px;height:260px;border:2px solid #dfc78e66;border-radius:50%}.orbit-b{left:84px;top:38px;border-color:#8fc1a088}.orbit-core{position:absolute;left:69px;top:78px;width:160px;height:160px;display:grid;place-content:center;text-align:center;border-radius:50%;background:#e1c481;color:#10252c;font-size:30px;line-height:1.15;font-weight:700}
 '''
 
+SHORTS_CSS = '''
+html,body,#root{width:1080px;height:1920px}
+.brand{top:54px;left:70px;gap:14px;font-size:25px}.brand img{width:72px;height:72px}
+.watermark{top:142px;right:170px;font-size:21px}
+.scene-body{top:238px;left:72px;right:170px;bottom:430px;display:flex;flex-direction:column;justify-content:center}
+.label{font-size:26px}.headline{font-size:64px;line-height:1.1;max-width:840px;margin:16px 0 22px}.goldline{width:100px;height:5px;margin-bottom:30px}
+.footer{bottom:224px;left:72px;right:170px;font-size:20px;line-height:1.2}
+.scene-body.has-photo{top:220px;left:72px;right:170px;bottom:430px;display:flex;flex-direction:column;justify-content:flex-start;gap:22px}
+.scene-body.has-photo .scene-copy{order:2}.scene-photo{order:1;width:100%;height:360px;margin:0;border-radius:24px}
+.photo-portrait .scene-photo{width:540px;max-width:100%;height:470px;aspect-ratio:.87;align-self:center}
+.photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{width:100%;max-width:940px;height:340px;align-self:center}
+.scene-photo figcaption{font-size:18px;bottom:18px;left:22px}
+.has-photo .headline{font-size:50px;line-height:1.08;margin:12px 0 16px}
+.has-photo .goldline{margin-bottom:20px}
+.concepts,.list-grid{grid-template-columns:1fr;gap:14px;max-width:100%}
+.concept,.list-card{min-height:90px;padding:18px 22px;font-size:28px}
+.compare{grid-template-columns:1fr;gap:26px;max-width:100%}.compare-card{min-height:165px;padding:28px;font-size:32px}.versus{width:70px;height:70px;font-size:24px}
+.has-photo .compare-card{min-height:130px;font-size:27px;padding:22px}
+.steps{flex-direction:column;gap:18px;max-width:100%}.step{min-height:100px;flex:0 0 auto;padding:20px 22px;font-size:27px}
+.step:not(:last-child):after{right:50%;top:auto;bottom:-20px;width:3px;height:22px}
+.concept-map{flex-direction:column;align-items:stretch;gap:10px;max-width:780px}.map-node{white-space:normal;text-align:center;font-size:26px;padding:22px 24px}.map-line{width:3px;height:20px;min-width:3px;align-self:center;flex:0 0 20px}
+.quote{max-width:100%;font-size:38px;padding:40px 36px 40px 78px}.quote-mark{left:20px;top:4px;font-size:64px}
+.cta-orbit{margin:16px auto 0;transform:scale(.92);transform-origin:top center}
+.scene-progress{height:8px}
+'''
 
-def composition_shell(comp_id, duration, body, css=SCENE_CSS):
+
+def composition_css(width, height):
+    css = SCENE_CSS.replace('1920px', f'{width}px').replace('1080px', f'{height}px')
+    return css + SHORTS_CSS if (width, height) == FORMATS['shorts'] else css
+
+
+def composition_shell(comp_id, duration, body, width=1920, height=1080):
+    css = composition_css(width, height)
     return f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>{css}</style></head><body>
-<div id="root" data-composition-id="{esc(comp_id)}" data-width="1920" data-height="1080" data-duration="{duration:.3f}">{body}</div>
+<div id="root" data-composition-id="{esc(comp_id)}" data-width="{width}" data-height="{height}" data-duration="{duration:.3f}">{body}</div>''
 <script src="../assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});TIMELINE
 window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
 
 
-def scene_html(scene, asset=None):
+def scene_html(scene, asset=None, width=1920, height=1080):
     sid, duration = scene['id'], scene['duration']
     audio_duration = scene.get('audio_duration', duration)
     label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
@@ -214,7 +247,7 @@ def scene_html(scene, asset=None):
 {scene_body}
 <div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{audio_duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
     timeline = scene_timeline(scene, duration, bool(asset))
-    return composition_shell(sid, duration, body).replace('TIMELINE', timeline)
+    return composition_shell(sid, duration, body, width, height).replace('TIMELINE', timeline)
 
 
 def scene_motion(scene):
@@ -249,20 +282,20 @@ tl.fromTo("#{sid}-scene .goldline",{{scaleX:0,transformOrigin:"left center"}},{{
 tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
 
 
-def group_html(comp_id, children, duration):
+def group_html(comp_id, children, duration, width=1920, height=1080):
     mounts = ''.join(
         f'<div class="clip" id="mount-{esc(item["id"])}" data-composition-id="{esc(item["id"])}" data-composition-src="{esc(item["src"])}" data-start="{item["start"]:.3f}" data-duration="{item["duration"]:.3f}" data-track-index="{i}"></div>'
         for i, item in enumerate(children)
     )
-    return composition_shell(comp_id, duration, mounts).replace('TIMELINE', '')
+    return composition_shell(comp_id, duration, mounts, width, height).replace('TIMELINE', '')
 
 
-def build_compositions(scenes, total, out, brand_assets=None):
+def build_compositions(scenes, total, out, brand_assets=None, width=1920, height=1080):
     """Build a balanced 3×3 composition tree so every track stays reviewable."""
     brand_assets = brand_assets or {}
     for scene in scenes:
         asset = brand_assets.get(scene.get('asset_id'))
-        (out/'compositions'/f'{scene["id"]}.html').write_text(scene_html(scene, asset), encoding='utf-8')
+        (out/'compositions'/f'{scene["id"]}.html').write_text(scene_html(scene, asset, width, height), encoding='utf-8')
     # Groups contain at most three scenes; chapters contain at most three groups;
     # the master contains at most three chapters (capacity: 27 scenes).
     groups = []
@@ -272,7 +305,7 @@ def build_compositions(scenes, total, out, brand_assets=None):
         duration = batch[-1]['start'] + batch[-1]['duration'] - start
         children = [dict(id=s['id'], src=f'compositions/{s["id"]}.html', start=s['start']-start, duration=s['duration']) for s in batch]
         cid = f'segment-{g:02}'
-        (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration), encoding='utf-8')
+        (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration, width, height), encoding='utf-8')
         groups.append(dict(id=cid, src=f'compositions/{cid}.html', start=start, duration=duration))
     chapters = []
     for c, offset in enumerate(range(0, len(groups), 3), 1):
@@ -281,18 +314,21 @@ def build_compositions(scenes, total, out, brand_assets=None):
         duration = batch[-1]['start'] + batch[-1]['duration'] - start
         children = [dict(id=x['id'], src=f'compositions/{x["id"]}.html', start=x['start']-start, duration=x['duration']) for x in batch]
         cid = f'chapter-{c:02}'
-        (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration), encoding='utf-8')
+        (out/'compositions'/f'{cid}.html').write_text(group_html(cid, children, duration, width, height), encoding='utf-8')
         chapters.append(dict(id=cid, src=f'compositions/{cid}.html', start=start, duration=duration))
     mounts = ''.join(
         f'<div class="clip" id="mount-{x["id"]}" data-composition-id="{x["id"]}" data-composition-src="{x["src"]}" data-start="{x["start"]:.3f}" data-duration="{x["duration"]:.3f}" data-track-index="{i}"></div>'
         for i, x in enumerate(chapters)
     )
-    root = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>html,body,#root{{margin:0;width:1920px;height:1080px;overflow:hidden;background:#091a26}}#root{{position:relative}}.clip{{position:absolute;inset:0}}</style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="{total:.3f}" data-width="1920" data-height="1080">{mounts}</div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});tl.fromTo("#root",{{backgroundColor:"#091a26"}},{{backgroundColor:"#102a32",duration:{total:.3f},ease:"none"}},0);window.__timelines.master=tl;tl.seek(0);</script></body></html>'''
+    root = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>html,body,#root{{margin:0;width:{width}px;height:{height}px;overflow:hidden;background:#091a26}}#root{{position:relative}}.clip{{position:absolute;inset:0}}</style></head><body><div id="root" data-composition-id="master" data-start="0" data-duration="{total:.3f}" data-width="{width}" data-height="{height}">{mounts}</div><script src="assets/gsap.min.js"></script><script>window.__timelines=window.__timelines||{{}};const tl=gsap.timeline({{paused:true}});tl.fromTo("#root",{{backgroundColor:"#091a26"}},{{backgroundColor:"#102a32",duration:{total:.3f},ease:"none"}},0);window.__timelines.master=tl;tl.seek(0);</script></body></html>'''
     (out/'index.html').write_text(root, encoding='utf-8')
 
 
-def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
+def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural', video_format='landscape'):
     validate(data)
+    if video_format not in FORMATS:
+        raise ValueError('unsupported video format')
+    width, height = FORMATS[video_format]
     if voice not in ('edge', 'espeak', 'provided') or not VOICE.fullmatch(voice_name):
         raise ValueError('unsupported voice provider or voice name')
     if not logo.is_file() or logo.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
@@ -336,7 +372,7 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     for path in out.glob('voice-*'):
         path.unlink()
     (out/'compositions').mkdir(parents=True, exist_ok=True)
-    build_compositions(processed,cursor,out,rendered_assets)
+    build_compositions(processed,cursor,out,rendered_assets,width,height)
     for i in range(len(all_captions) - 1):
         a, b, txt = all_captions[i]
         next_start = all_captions[i+1][0]
@@ -346,14 +382,14 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
             all_captions[i] = (a, next_start, txt)
     (out/'captions.srt').write_text('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{txt}\n' for i,(a,b,txt) in enumerate(all_captions,1)),encoding='utf-8')
     alignment = 'edge_sentence_boundaries_interpolated' if voice == 'edge' else 'estimated_proportional'
-    (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'duration':cursor,'fps':FPS,'subtitle_alignment':alignment,'scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration'],'asset_id':s.get('asset_id')} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
+    (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'output_filename':(data['job_id']+'-shorts.mp4' if video_format == 'shorts' else data['job_id']+'.mp4'),'format':video_format,'width':width,'height':height,'duration':cursor,'fps':FPS,'subtitle_alignment':alignment,'scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration'],'asset_id':s.get('asset_id')} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'job_id':data['job_id'],'scenes':len(processed),'duration':round(cursor,3),'subtitle_alignment':alignment},ensure_ascii=False))
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--job',required=True);parser.add_argument('--logo',required=True);parser.add_argument('--out',default='.video16-build');parser.add_argument('--voice',choices=['edge','espeak','provided'],default='edge');parser.add_argument('--voice-name',default='vi-VN-NamMinhNeural');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--job',required=True);parser.add_argument('--logo',required=True);parser.add_argument('--out',default='.video16-build');parser.add_argument('--voice',choices=['edge','espeak','provided'],default='edge');parser.add_argument('--voice-name',default='vi-VN-NamMinhNeural');parser.add_argument('--format',dest='video_format',choices=FORMATS,default='landscape');args=parser.parse_args()
     try:
-        prepare(json.loads(Path(args.job).read_text(encoding='utf-8')),Path(args.out),args.voice,Path(args.logo),args.voice_name)
+        prepare(json.loads(Path(args.job).read_text(encoding='utf-8')),Path(args.out),args.voice,Path(args.logo),args.voice_name,args.video_format)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         raise SystemExit(f'PREPARE_FAILED: {exc}')
 

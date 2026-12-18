@@ -76,6 +76,15 @@ class VideoTest(unittest.TestCase):
             for cue in expected:
                 self.assertIn(cue,output,(kind,cue))
 
+    def test_native_timed_caption_rail_is_in_hyperframes_scene(self):
+        scene=dict(DEMO['scenes'][0],duration=4.0,audio_duration=3.55,
+                   caption_cues=[{'start':.25,'end':.9,'text':'Giao việc rõ ràng'}])
+        output=m.scene_html(scene,width=1080,height=1920)
+        self.assertIn('class="caption-rail" data-layout-ignore="true" id="a-caption-00">Giao việc rõ ràng</div>',output)
+        self.assertIn('tl.fromTo("#a-caption-00"',output)
+        self.assertIn('tl.to("#a-caption-00"',output)
+        self.assertIn('.caption-rail{bottom:190px',output)
+
     def test_shorts_canvas_uses_vertical_safe_layout(self):
         scene=dict(DEMO['scenes'][0],duration=4.0,audio_duration=3.55)
         output=m.scene_html(scene,width=1080,height=1920)

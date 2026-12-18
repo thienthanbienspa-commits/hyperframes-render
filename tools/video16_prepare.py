@@ -189,6 +189,7 @@ SCENE_CSS = '''
 .quote{position:relative;max-width:1320px;padding:50px 58px 54px 100px;border-left:5px solid #e1c481;background:linear-gradient(90deg,#d6c28a18,transparent);font-size:48px;font-weight:700;line-height:1.25}.quote-mark{position:absolute;left:28px;top:18px;font-size:84px;color:#e1c481}.quote i{display:block;width:110px;height:5px;margin-top:32px;background:#e1c481}
 .concept-map{display:flex;align-items:center;gap:22px;max-width:1500px}.map-node{padding:30px 34px;border:1px solid #d7c38877;border-radius:999px;background:#ffffff0d;font-size:32px;font-weight:700;white-space:nowrap}.node-b{background:#d6c28a;color:#12262a}.map-line{height:3px;flex:1;min-width:45px;background:linear-gradient(90deg,#d6c28a55,#d6c28a)}
 .cta-orbit{position:relative;width:360px;height:300px;margin-left:70px}.orbit{position:absolute;left:26px;top:0;width:260px;height:260px;border:2px solid #dfc78e66;border-radius:50%}.orbit-b{left:84px;top:38px;border-color:#8fc1a088}.orbit-core{position:absolute;left:69px;top:78px;width:160px;height:160px;display:grid;place-content:center;text-align:center;border-radius:50%;background:#e1c481;color:#10252c;font-size:30px;line-height:1.15;font-weight:700}
+.caption-rail{position:absolute;left:50%;bottom:58px;width:max-content;max-width:calc(100% - 220px);padding:12px 24px;border:1px solid #e1c48188;border-radius:16px;background:#06151df0;box-shadow:0 12px 30px #0006;color:#fffdf4;font-size:28px;line-height:1.2;font-weight:700;text-align:center;text-shadow:0 2px 12px #000;opacity:0;visibility:hidden;pointer-events:none;z-index:8}
 '''
 
 SHORTS_CSS = '''
@@ -215,6 +216,7 @@ html,body,#root{width:1080px;height:1920px}
 .quote{max-width:100%;font-size:38px;padding:40px 36px 40px 78px}.quote-mark{left:20px;top:4px;font-size:64px}
 .cta-orbit{margin:16px auto 0;transform:scale(.92);transform-origin:top center}
 .scene-progress{height:8px}
+.caption-rail{bottom:190px;max-width:calc(100% - 160px);padding:14px 22px;border-radius:18px;font-size:34px;line-height:1.18}
 '''
 
 
@@ -242,9 +244,13 @@ def scene_html(scene, asset=None, width=1920, height=1080):
         scene_body = f'<div class="scene-body has-photo type-{esc(scene["type"])} photo-{esc(asset["kind"])}">{copy}{photo}</div>'
     else:
         scene_body = f'<div class="scene-body">{copy_content}</div>'
+    caption_html = ''.join(
+        f'<div class="caption-rail" data-layout-ignore="true" id="{esc(sid)}-caption-{i:02}">{esc(cue["text"])}</div>'
+        for i, cue in enumerate(scene.get('caption_cues', []))
+    )
     body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
-{scene_body}
+{scene_body}{caption_html}
 <div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{audio_duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
     timeline = scene_timeline(scene, duration, bool(asset))
     return composition_shell(sid, duration, body, width, height).replace('TIMELINE', timeline)
@@ -274,12 +280,24 @@ tl.from("#{sid}-scene .orbit-core",{{scale:.65,opacity:0,duration:.58,ease:"back
 
 def scene_timeline(scene, duration, has_photo=False):
     sid = scene['id']
-    photo_motion = f'\ntl.fromTo("#{sid}-scene .scene-photo img",{{scale:1}},{{scale:1.045,duration:{min(duration,9):.3f},ease:"none"}},.4);' if has_photo else ''
+    photo_motion = f'tl.fromTo("#{sid}-scene .scene-photo img",{{scale:1}},{{scale:1.045,duration:{min(duration,9):.3f},ease:"none"}},.4);' if has_photo else ''
+    caption_motion = []
+    for index, cue in enumerate(scene.get('caption_cues', [])):
+        cue_id = f'{sid}-caption-{index:02}'
+        start = max(0, min(float(cue['start']), duration))
+        end = max(start + .04, min(float(cue['end']), duration))
+        hide_at = max(start + .04, end - .1)
+        caption_motion.append(
+            f'tl.fromTo("#{cue_id}",{{autoAlpha:0,y:12}},{{autoAlpha:1,y:0,duration:.18,ease:"power2.out",immediateRender:false}},{start:.3f});'
+            f'tl.to("#{cue_id}",{{autoAlpha:0,y:-4,duration:.12,ease:"power1.in"}},{hide_at:.3f});'
+        )
     return f'''tl.fromTo("#{sid}-scene .scene-body",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.55,ease:"power2.out",immediateRender:false}},.08);
 tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
 tl.fromTo("#{sid}-scene .goldline",{{scaleX:0,transformOrigin:"left center"}},{{scaleX:1,duration:.62,ease:"power2.out"}},.32);
 {scene_motion(scene)}{photo_motion}
+{''.join(caption_motion)}
 tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
+
 
 
 def group_html(comp_id, children, duration, width=1920, height=1080):
@@ -362,8 +380,13 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural', video_form
         frames = math.ceil((audio_duration+PAUSE)*FPS); length = frames/FPS
         run(['ffmpeg','-v','error','-y','-i',str(raw),'-af',f'apad,atrim=duration={length:.6f}','-ar','48000','-ac','1',str(padded)])
         entry = dict(scene, start=cursor, duration=length, audio_duration=audio_duration, audio_filename=padded.name)
+        scene_captions = list(edge_captions(srt,cursor,audio_duration) if voice == 'edge' else captions(scene['narration'],cursor,audio_duration))
+        entry['caption_cues'] = [
+            {'start': round(a-cursor, 3), 'end': round(b-cursor, 3), 'text': caption_text}
+            for a, b, caption_text in scene_captions
+        ]
         processed.append(entry)
-        all_captions.extend(edge_captions(srt,cursor,audio_duration) if voice == 'edge' else captions(scene['narration'],cursor,audio_duration))
+        all_captions.extend(scene_captions)
         cursor += length
         if cursor > 240:
             raise ValueError('video exceeds 240 seconds')

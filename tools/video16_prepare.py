@@ -213,10 +213,39 @@ def scene_html(scene, asset=None):
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
 {scene_body}
 <div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{audio_duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
-    timeline = f'''tl.fromTo("#{sid}-scene .scene-body",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.55,ease:"power2.out",immediateRender:false}},.08);
+def scene_motion(scene):
+    """Apply a deterministic, type-specific entrance to the existing visual grammar."""
+    sid = scene['id']
+    return {
+        'intro': f'''tl.from("#{sid}-scene .map-node",{{y:28,opacity:0,stagger:.16,duration:.55,ease:"back.out(1.4)"}},.45);
+tl.from("#{sid}-scene .map-line",{{scaleX:0,transformOrigin:"left center",stagger:.14,duration:.42,ease:"power2.out"}},.65);''',
+        'definition': f'''tl.from("#{sid}-scene .concept,#{sid}-scene .map-node",{{y:24,opacity:0,stagger:.12,duration:.5,ease:"power2.out"}},.45);
+tl.from("#{sid}-scene .map-line",{{scaleX:0,transformOrigin:"left center",stagger:.12,duration:.4}},.62);''',
+        'comparison': f'''tl.from("#{sid}-scene .compare-card:first-child",{{x:-58,opacity:0,duration:.58,ease:"power3.out"}},.45);
+tl.from("#{sid}-scene .compare-card:nth-child(2)",{{x:58,opacity:0,duration:.58,ease:"power3.out"}},.52);
+tl.from("#{sid}-scene .versus",{{scale:0,rotation:-24,opacity:0,duration:.48,ease:"back.out(1.8)"}},.78);''',
+        'numbered_list': f'''tl.from("#{sid}-scene .list-card",{{y:34,scale:.94,opacity:0,stagger:.11,duration:.48,ease:"back.out(1.35)"}},.45);''',
+        'steps': f'''tl.from("#{sid}-scene .step",{{x:24,opacity:0,stagger:.14,duration:.5,ease:"power2.out"}},.45);
+tl.from("#{sid}-scene .step-no",{{scale:.55,opacity:0,stagger:.14,duration:.42,ease:"back.out(1.7)"}},.6);''',
+        'quote': f'''tl.from("#{sid}-scene .quote",{{x:-38,opacity:0,duration:.62,ease:"power2.out"}},.45);
+tl.from("#{sid}-scene .quote-mark",{{rotation:-18,scale:.7,opacity:0,duration:.48,ease:"back.out(1.7)"}},.58);
+tl.from("#{sid}-scene .quote i",{{scaleX:0,transformOrigin:"left center",duration:.52,ease:"power2.out"}},.9);''',
+        'cta': f'''tl.from("#{sid}-scene .orbit",{{rotation:-28,scale:.86,opacity:0,stagger:.12,duration:.78,ease:"power2.out"}},.45);
+tl.from("#{sid}-scene .orbit-core",{{scale:.65,opacity:0,duration:.58,ease:"back.out(1.8)"}},.72);'''
+    }[scene['type']]
+
+
+def scene_timeline(scene, duration, has_photo=False):
+    sid = scene['id']
+    photo_motion = f'\ntl.fromTo("#{sid}-scene .scene-photo img",{{scale:1}},{{scale:1.045,duration:{min(duration,9):.3f},ease:"none"}},.4);' if has_photo else ''
+    return f'''tl.fromTo("#{sid}-scene .scene-body",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.55,ease:"power2.out",immediateRender:false}},.08);
 tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
-tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit,#{sid}-scene .scene-photo",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);
+tl.fromTo("#{sid}-scene .goldline",{{scaleX:0,transformOrigin:"left center"}},{{scaleX:1,duration:.62,ease:"power2.out"}},.32);
+{scene_motion(scene)}{photo_motion}
 tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
+
+
+    timeline = scene_timeline(scene, duration, bool(asset))
     return composition_shell(sid, duration, body).replace('TIMELINE', timeline)
 
 

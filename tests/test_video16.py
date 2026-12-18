@@ -1,0 +1,46 @@
+import copy
+import importlib.util
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+spec=importlib.util.spec_from_file_location('video16',Path(__file__).parents[1]/'tools/video16_prepare.py')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+DEMO={'version':'1.0','brand':'thay-triet','job_id':'test-001','scenes':[{'id':'a','type':'intro','headline':'Xin chào <script>','narration':'Một hai ba bốn năm sáu bảy tám.'},{'id':'b','type':'comparison','headline':'Hai lựa chọn','narration':'Một bài kiểm tra khác.','items':['Một','Hai']}]}
+
+class VideoTest(unittest.TestCase):
+    def test_validate_rejects_invalid_and_duplicate_scene(self):
+        m.validate(copy.deepcopy(DEMO))
+        x=copy.deepcopy(DEMO);x['scenes'][1]['id']='a'
+        with self.assertRaisesRegex(ValueError,'duplicated'):m.validate(x)
+        x=copy.deepcopy(DEMO);x['scenes'][1]['items']=['only one']
+        with self.assertRaisesRegex(ValueError,'requires 2'):m.validate(x)
+        x=copy.deepcopy(DEMO);x['job_id']='../../escape'
+        with self.assertRaisesRegex(ValueError,'job_id'):m.validate(x)
+    def test_caption_timing_and_escape(self):
+        captions=list(m.captions('một hai ba bốn năm sáu bảy tám chín',2,3))
+        self.assertEqual(captions[0][0],2);self.assertAlmostEqual(captions[-1][1],5)
+        self.assertLessEqual(captions[0][1],captions[1][0]+.0001)
+        s=dict(DEMO['scenes'][0],start=0,duration=3)
+        output=m.build_html([s],3)
+        self.assertIn('&lt;script&gt;',output);self.assertNotIn('Xin chào <script>',output)
+    def test_real_audio_padding_and_scene_timeline(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/'assets/fonts').mkdir(parents=True);(root/'vendor').mkdir()
+            for x in ['assets/fonts/BeVietnamPro-Regular.ttf','assets/fonts/BeVietnamPro-Bold.ttf','vendor/gsap.min.js']:(root/x).write_bytes(b'test')
+            logo=root/'logo.png';logo.write_bytes(b'\x89PNG\r\n\x1a\nfixture')
+            original=m.run
+            def fake_speech(args,timeout=240):
+                if args[0]=='espeak-ng':
+                    subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','sine=frequency=440:duration=1','-ar','48000','-ac','1',args[args.index('-w')+1]],check=True)
+                else: original(args,timeout)
+            with patch.object(m,'ROOT',root),patch.object(m,'run',side_effect=fake_speech):m.prepare(copy.deepcopy(DEMO),root/'out','espeak',logo)
+            t=json.loads((root/'out/timeline.json').read_text())
+            self.assertEqual(len(t['scenes']),2);self.assertAlmostEqual(t['scenes'][1]['start'],t['scenes'][0]['duration'])
+            self.assertGreaterEqual(t['scenes'][0]['duration'],1.45);self.assertAlmostEqual(m.probe(root/'out/narration.wav'),t['duration'],places=2)
+            self.assertEqual(t['subtitle_alignment'],'estimated_proportional')
+
+if __name__=='__main__':unittest.main()

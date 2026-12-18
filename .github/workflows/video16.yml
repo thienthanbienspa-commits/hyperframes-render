@@ -1,0 +1,65 @@
+name: Video 16x9
+on:
+  pull_request:
+    paths:
+      - 'video16/**'
+      - 'tools/video16_*.py'
+      - 'tests/test_video16.py'
+      - '.github/workflows/video16.yml'
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: 'Giọng edge trực tuyến hoặc espeak để kiểm thử'
+        type: choice
+        options: [edge, espeak]
+        default: edge
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          npm ci
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          python -m pip install -r video16/requirements.txt
+      - name: Test schema and timing
+        run: python -m unittest discover -s tests -p test_video16.py -v
+      - name: Download approved logo
+        run: curl --fail --show-error --location --retry 2 --max-time 30 https://duongminhtriet.com/wp-content/uploads/dmt-assets/logo-trung-tam-300x300.png -o "$RUNNER_TEMP/triet-logo.png"
+      - name: Prepare narration and scenes
+        env:
+          VOICE: ${{ inputs.voice || 'edge' }}
+        run: python tools/video16_prepare.py --job video16/demo.json --logo "$RUNNER_TEMP/triet-logo.png" --voice "$VOICE"
+      - name: Check and snapshot
+        working-directory: .video16-build
+        run: |
+          ../node_modules/.bin/hyperframes check
+          ../node_modules/.bin/hyperframes snapshot --at 2,8,16,25
+      - name: Render video
+        working-directory: .video16-build
+        run: ../node_modules/.bin/hyperframes render
+      - name: Mux and verify
+        run: python tools/video16_finish.py --project .video16-build
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: video16-${{ github.run_id }}
+          path: |
+            .video16-build/output/
+            .video16-build/.hyperframes/artifacts/snapshots/**/*.png
+            .video16-build/**/contact-sheet.jpg
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

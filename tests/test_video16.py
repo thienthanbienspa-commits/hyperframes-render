@@ -47,6 +47,25 @@ class VideoTest(unittest.TestCase):
             self.assertIn('has-photo photo-portrait',html)
             self.assertIn('../assets/brand/thay-triet/speaker-portrait.jpg',html)
             self.assertIn('Chân dung Thạc sĩ Dương Minh Triết',html)
+            self.assertIn('duration:9.000,ease:"none"',html)
+
+    def test_each_scene_type_has_purposeful_motion(self):
+        cases={
+            'intro':('map-node','back.out(1.4)'),
+            'definition':('.concept,','#scene .map-line'),
+            'comparison':('compare-card:first-child','back.out(1.8)'),
+            'numbered_list':('list-card','back.out(1.35)'),
+            'steps':('step-no','power2.out'),
+            'quote':('quote-mark','quote i'),
+            'cta':('orbit-core','rotation:-28')
+        }
+        for kind, expected in cases.items():
+            scene={'id':'motion-test','type':kind,'headline':'Một ý chính','narration':'Lời đọc ngắn.','duration':4.0}
+            if kind=='comparison':scene['items']=['Cách một','Cách hai']
+            if kind in ('numbered_list','steps'):scene['items']=['Bước một','Bước hai']
+            output=m.scene_html(scene)
+            for cue in expected:
+                self.assertIn(cue,output,(kind,cue))
 
     def test_validate_rejects_invalid_and_duplicate_scene(self):
         m.validate(copy.deepcopy(DEMO))

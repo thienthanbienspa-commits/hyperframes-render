@@ -19,6 +19,35 @@ class VideoTest(unittest.TestCase):
         self.assertEqual(len(data['scenes']),20)
         self.assertLess(sum(len(scene['narration']) for scene in data['scenes']),3000)
 
+    def test_brand_asset_ids_are_allowlisted(self):
+        data=copy.deepcopy(DEMO)
+        data['scenes'][0]['asset_id']='triet_portrait_seated'
+        m.validate(data)
+        data['scenes'][0]['asset_id']='external-or-unknown'
+        with self.assertRaisesRegex(ValueError,'unknown brand asset_id'):
+            m.validate(data)
+
+    def test_local_brand_photo_is_copied_and_rendered(self):
+        data=copy.deepcopy(DEMO)
+        data['scenes'][0]['asset_id']='triet_portrait_seated'
+        repo=Path(__file__).parents[1]
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)/'out'
+            logo=repo/'video16/assets/logo.png'
+            original=m.run
+            def fake_speech(args,timeout=240):
+                if args[0]=='espeak-ng':
+                    subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','sine=frequency=440:duration=1','-ar','48000','-ac','1',args[args.index('-w')+1]],check=True)
+                else: original(args,timeout)
+            with patch.object(m,'run',side_effect=fake_speech):
+                m.prepare(data,out,'espeak',logo)
+            photo=out/'assets/brand/thay-triet/speaker-portrait.jpg'
+            html=(out/'compositions/a.html').read_text(encoding='utf-8')
+            self.assertTrue(photo.is_file())
+            self.assertIn('has-photo photo-portrait',html)
+            self.assertIn('../assets/brand/thay-triet/speaker-portrait.jpg',html)
+            self.assertIn('Chân dung Thạc sĩ Dương Minh Triết',html)
+
     def test_validate_rejects_invalid_and_duplicate_scene(self):
         m.validate(copy.deepcopy(DEMO))
         x=copy.deepcopy(DEMO);x['scenes'][1]['id']='a'

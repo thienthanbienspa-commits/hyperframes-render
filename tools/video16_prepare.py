@@ -203,11 +203,12 @@ def scene_html(scene, asset=None):
     audio_duration = scene.get('audio_duration', duration)
     label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
     copy = f'<div class="scene-copy"><div class="label">{label}</div><h1 class="headline">{esc(scene["headline"])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>'
+    copy_content = copy[len('<div class="scene-copy">'):-len('</div>')]
     if asset:
         photo = f'<figure class="scene-photo"><img src="../{esc(asset["output_path"])}" alt="{esc(asset["alt"])}"><figcaption>DƯƠNG MINH TRIẾT</figcaption></figure>'
         scene_body = f'<div class="scene-body has-photo photo-{esc(asset["kind"])}">{copy}{photo}</div>'
     else:
-        scene_body = f'<div class="scene-body">{copy.removeprefix("<div class=\"scene-copy\">").removesuffix("</div>")}</div>'
+        scene_body = f'<div class="scene-body">{copy_content}</div>'
     body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
 {scene_body}

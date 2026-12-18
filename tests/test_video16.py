@@ -85,6 +85,7 @@ class VideoTest(unittest.TestCase):
         self.assertIn('top:460px;left:130px;right:300px;bottom:700px',output)
         self.assertIn('.footer{display:none}',output)
         self.assertIn('flex-direction:column',output)
+        self.assertIn('.concept,.list-card{min-height:90px;padding:18px 22px;font-size:34px}',output)
 
     def test_validate_rejects_invalid_and_duplicate_scene(self):
         m.validate(copy.deepcopy(DEMO))

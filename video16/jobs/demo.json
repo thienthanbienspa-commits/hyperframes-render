@@ -4,9 +4,41 @@
   "brand": "thay-triet",
   "title": "Lãnh đạo và việc giao quyền",
   "scenes": [
-    {"id": "mo-dau", "type": "intro", "headline": "Khi giao việc mà vẫn phải kiểm tra tất cả", "narration": "Anh đã giao việc, nhưng vẫn muốn kiểm tra từng bước? Đây là một tình huống quen thuộc với nhiều người lãnh đạo."},
-    {"id": "doi-chieu", "type": "comparison", "headline": "Hai cách theo dõi công việc", "narration": "Thay vì theo sát từng thao tác, người lãnh đạo có thể cùng đội ngũ thống nhất kết quả, thời hạn và những điểm cần trao đổi.", "items": ["Theo dõi từng bước", "Thống nhất kết quả"]},
-    {"id": "ba-buoc", "type": "steps", "headline": "Ba bước để giao việc rõ ràng", "narration": "Bắt đầu với ba bước. Làm rõ kết quả mong muốn. Thỏa thuận quyền quyết định. Và hẹn một thời điểm kiểm tra phù hợp.", "items": ["Làm rõ kết quả", "Thỏa thuận quyền quyết định", "Hẹn mốc kiểm tra"]},
-    {"id": "ket", "type": "cta", "headline": "Cùng phát triển năng lực lãnh đạo", "narration": "Mỗi lần giao việc rõ ràng là một cơ hội để cả người lãnh đạo và đội ngũ cùng trưởng thành."}
+    {
+      "id": "mo-dau",
+      "type": "intro",
+      "headline": "Khi giao việc mà vẫn phải kiểm tra tất cả",
+      "narration": "Anh đã giao việc, nhưng vẫn muốn kiểm tra từng bước? Đây là một tình huống quen thuộc với nhiều người lãnh đạo.",
+      "asset_id": "triet_portrait_seated"
+    },
+    {
+      "id": "doi-chieu",
+      "type": "comparison",
+      "headline": "Hai cách theo dõi công việc",
+      "narration": "Thay vì theo sát từng thao tác, người lãnh đạo có thể cùng đội ngũ thống nhất kết quả, thời hạn và những điểm cần trao đổi.",
+      "items": [
+        "Theo dõi từng bước",
+        "Thống nhất kết quả"
+      ],
+      "asset_id": "triet_training_room"
+    },
+    {
+      "id": "ba-buoc",
+      "type": "steps",
+      "headline": "Ba bước để giao việc rõ ràng",
+      "narration": "Bắt đầu với ba bước. Làm rõ kết quả mong muốn. Thỏa thuận quyền quyết định. Và hẹn một thời điểm kiểm tra phù hợp.",
+      "items": [
+        "Làm rõ kết quả",
+        "Thỏa thuận quyền quyết định",
+        "Hẹn mốc kiểm tra"
+      ],
+      "asset_id": "triet_keynote_wide"
+    },
+    {
+      "id": "ket",
+      "type": "cta",
+      "headline": "Cùng phát triển năng lực lãnh đạo",
+      "narration": "Mỗi lần giao việc rõ ràng là một cơ hội để cả người lãnh đạo và đội ngũ cùng trưởng thành."
+    }
   ]
 }

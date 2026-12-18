@@ -27,6 +27,11 @@ on:
         type: choice
         options: [edge, espeak, provided]
         default: edge
+      format:
+        description: 'Tỷ lệ xuất video'
+        type: choice
+        options: [shorts, landscape]
+        default: shorts
 permissions:
   contents: read
 jobs:
@@ -54,9 +59,10 @@ jobs:
         env:
           VOICE: ${{ inputs.voice || 'edge' }}
           JOB_ID: ${{ inputs.job || (github.event_name == 'push' && 'long-validation') || 'demo' }}
+          VIDEO_FORMAT: ${{ inputs.format || (github.event_name == 'pull_request' && 'shorts') || 'landscape' }}
         run: |
           if [[ ! "$JOB_ID" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]; then echo 'Invalid job ID'; exit 1; fi
-          python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo video16/assets/logo.png --voice "$VOICE"
+          python tools/video16_prepare.py --job "video16/jobs/$JOB_ID.json" --logo video16/assets/logo.png --voice "$VOICE" --format "$VIDEO_FORMAT"
       - name: Check and snapshot
         working-directory: .video16-build
         run: |
@@ -79,7 +85,7 @@ jobs:
             echo 'Drive upload skipped: configure GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET and GDRIVE_REFRESH_TOKEN repository secrets.'
             exit 0
           fi
-          python tools/video16_drive_upload.py --file .video16-build/output/$(python -c 'import json; print(json.load(open(".video16-build/output/timeline.json"))["job_id"] + ".mp4")')
+          python tools/video16_drive_upload.py --file .video16-build/output/$(python -c 'import json; print(json.load(open(".video16-build/output/timeline.json"))["output_filename"])')
       - name: Upload result
         uses: actions/upload-artifact@v4
         with:

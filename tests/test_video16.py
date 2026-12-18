@@ -48,6 +48,15 @@ class VideoTest(unittest.TestCase):
             self.assertIn('../assets/brand/thay-triet/speaker-portrait.jpg',html)
             self.assertIn('Chân dung Thạc sĩ Dương Minh Triết',html)
             self.assertIn('scale:1.045',html)
+            shorts=Path(d)/'shorts'
+            with patch.object(m,'run',side_effect=fake_speech):
+                m.prepare(data,shorts,'espeak',logo,video_format='shorts')
+            shorts_timeline=json.loads((shorts/'timeline.json').read_text(encoding='utf-8'))
+            shorts_html=(shorts/'compositions/a.html').read_text(encoding='utf-8')
+            self.assertEqual((shorts_timeline['width'],shorts_timeline['height']),(1080,1920))
+            self.assertEqual(shorts_timeline['output_filename'],'test-001-shorts.mp4')
+            self.assertIn('data-width="1080" data-height="1920"',shorts_html)
+            self.assertIn('../assets/brand/thay-triet/speaker-portrait.jpg',shorts_html)
 
     def test_each_scene_type_has_purposeful_motion(self):
         cases={
@@ -66,6 +75,14 @@ class VideoTest(unittest.TestCase):
             output=m.scene_html(scene)
             for cue in expected:
                 self.assertIn(cue,output,(kind,cue))
+
+    def test_shorts_canvas_uses_vertical_safe_layout(self):
+        scene=dict(DEMO['scenes'][0],duration=4.0,audio_duration=3.55)
+        output=m.scene_html(scene,width=1080,height=1920)
+        self.assertIn('data-width="1080" data-height="1920"',output)
+        self.assertIn('html,body,#root{width:1080px;height:1920px}',output)
+        self.assertIn('bottom:430px',output)
+        self.assertIn('flex-direction:column',output)
 
     def test_validate_rejects_invalid_and_duplicate_scene(self):
         m.validate(copy.deepcopy(DEMO))

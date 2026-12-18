@@ -16,4 +16,4 @@ Workflow hỗ trợ upload Drive tùy chọn sau khi render. Cần thêm ba repo
 
 Giọng có sẵn: đặt file vào `video16/voiceovers/`, chọn `--voice provided` và đặt `audio_file` là tên file WAV/MP3/M4A trong mỗi cảnh. File phải khớp lời đọc; repo chỉ kiểm tra thời lượng chứ không xác minh nội dung lời nói. Để dùng trong Actions cần cung cấp file cho runner bằng nguồn hợp lệ; không commit file riêng tư vào repo public.
 
-Logo thử nghiệm `assets/logo.png` là bản 80×80 trích từ video render trước dùng logo website anh cung cấp; độ phân giải thấp. Thay bằng PNG gốc được duyệt khi có, để tăng chất lượng và tránh phụ thuộc website khi chạy.
+Logo `assets/logo.png` là PNG gốc 300×300 lấy từ website Thầy Triết và được đóng gói trong repo. Actions dùng bản cục bộ nên không phụ thuộc website lúc render; nếu có bản vector/độ phân giải cao hơn, thay asset này để giữ viền sắc ở mọi kích thước.

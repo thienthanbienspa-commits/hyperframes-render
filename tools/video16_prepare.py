@@ -40,6 +40,11 @@ def validate(data):
             val = scene.get(key)
             if not isinstance(val, str) or not val.strip() or len(val) > limit or any(ord(c) < 32 and c not in '\n\t' for c in val):
                 raise ValueError(f'scene {sid}: invalid {key} (max {limit})')
+        if 'asset_id' in scene:
+            asset_id = scene['asset_id']
+            if not isinstance(asset_id, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', asset_id):
+                raise ValueError(f'scene {sid}: invalid asset_id')
+            brand_asset(asset_id)
         items = scene.get('items', [])
         if not isinstance(items, list) or len(items) > 6 or any(not isinstance(x, str) or not x.strip() or len(x) > 90 for x in items):
             raise ValueError(f'scene {sid}: items must contain at most 6 short strings')
@@ -114,6 +119,25 @@ def voice_asset(scene):
     return path
 
 
+def brand_asset(asset_id):
+    manifest = ROOT/'assets/brand/thay-triet/manifest.json'
+    try:
+        assets = json.loads(manifest.read_text(encoding='utf-8'))['assets']
+    except (OSError, KeyError, json.JSONDecodeError):
+        raise ValueError('brand asset manifest is missing or invalid') from None
+    item = next((asset for asset in assets if asset.get('id') == asset_id), None)
+    if item is None:
+        raise ValueError(f'unknown brand asset_id: {asset_id}')
+    root = (ROOT/'assets/brand/thay-triet').resolve()
+    path = (ROOT/item.get('path', '')).resolve()
+    if not path.is_relative_to(root) or path.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp') or not path.is_file():
+        raise ValueError(f'brand asset is not a local supported image: {asset_id}')
+    kind = item.get('kind')
+    if kind not in ('portrait', 'wide-stage-photo', 'training-photo'):
+        raise ValueError(f'brand asset kind is unsupported: {asset_id}')
+    return dict(item, source_path=path)
+
+
 def esc(value):
     return html.escape(str(value), quote=True)
 
@@ -157,6 +181,7 @@ SCENE_CSS = '''
 .glow{position:absolute;width:620px;height:620px;right:-165px;top:180px;border:1px solid #e2cb8c24;border-radius:50%;box-shadow:0 0 0 58px #e2cb8c08,0 0 0 116px #e2cb8c06}
 .scene{position:absolute;inset:0}.brand{position:absolute;top:54px;left:104px;display:flex;align-items:center;gap:20px;font-size:30px;font-weight:700;letter-spacing:.04em;color:#f4e4b7}.brand img{width:84px;height:84px;border-radius:50%;background:white;padding:4px;object-fit:contain}.watermark{position:absolute;right:104px;top:80px;font-size:28px;color:#c4d2cc;letter-spacing:.02em}
 .scene-body{position:absolute;top:205px;left:140px;right:140px}.label{font-size:30px;letter-spacing:.16em;color:#e2cb8c;font-weight:700}.headline{font-size:68px;line-height:1.15;max-width:1540px;margin:20px 0 22px;color:#fffdf4;font-weight:700;letter-spacing:-.02em}.goldline{width:116px;height:6px;background:#e1c481;margin:0 0 44px;border-radius:8px}.footer{position:absolute;bottom:56px;left:104px;color:#c4d1c5;font-size:28px;letter-spacing:.08em}.scene-progress{position:absolute;top:auto;right:auto;bottom:0;left:0;width:100%;height:8px;transform-origin:left center;background:linear-gradient(90deg,#c5a85f,#f4e3b5,#8db7a3)}audio{display:none}
+.scene-body.has-photo{top:172px;left:120px;right:120px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(430px,.88fr);gap:56px;align-items:center}.scene-copy{min-width:0}.has-photo .headline{font-size:60px;max-width:100%}.has-photo .concepts,.has-photo .list-grid{grid-template-columns:1fr;gap:14px}.has-photo .concept,.has-photo .list-card{min-height:92px;padding:18px 22px;font-size:28px}.has-photo .compare{gap:34px;max-width:100%}.has-photo .compare-card{min-height:220px;padding:28px;font-size:30px}.has-photo .versus{width:66px;height:66px;font-size:23px}.has-photo .steps{gap:18px}.has-photo .step{min-height:170px;padding:22px 18px;font-size:27px}.scene-photo{position:relative;margin:26px 0 0;height:560px;overflow:hidden;border:2px solid #e1c48199;border-radius:30px;background:linear-gradient(145deg,#285451,#091a26);box-shadow:0 26px 70px #0005,0 0 0 10px #e1c4810d}.scene-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}.photo-portrait .scene-photo{height:580px;max-width:500px;justify-self:center;aspect-ratio:0.86}.photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{height:440px;align-self:center}.scene-photo:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#06151de8)}.scene-photo figcaption{position:absolute;z-index:1;bottom:25px;left:28px;right:28px;color:#f4e4b7;font-size:21px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
 .concepts,.list-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;max-width:1550px}.concept,.list-card{display:flex;align-items:center;gap:22px;min-height:142px;padding:28px 30px;border:1px solid #d7c38855;border-radius:22px;background:linear-gradient(135deg,#ffffff13,#ffffff05);font-size:34px;line-height:1.22;font-weight:700;box-shadow:0 18px 44px #0002}.num{display:grid;place-items:center;flex:0 0 58px;height:58px;border:1px solid #e2cb8c99;border-radius:50%;font-size:28px;color:#f0d99c;background:#d6c28a12}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:52px;max-width:1480px;position:relative}.compare-card{min-height:250px;padding:38px;display:flex;flex-direction:column;justify-content:space-between;border-radius:28px;border:1px solid #d7c38866;background:linear-gradient(145deg,#ffffff18,#ffffff06);font-size:38px;line-height:1.22;font-weight:700}.compare-card:nth-child(2){border-color:#8fc1a088;background:linear-gradient(145deg,#70b29a27,#ffffff06)}.versus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:88px;height:88px;border-radius:50%;border:2px solid #0b2630;background:#dfc78e;color:#12262a;font-size:30px;font-weight:700}
 .steps{display:flex;align-items:stretch;gap:26px;max-width:1550px;position:relative}.step{position:relative;flex:1;min-height:190px;padding:28px 26px;border:1px solid #d7c38855;border-radius:22px;background:#ffffff0d;display:flex;flex-direction:column;justify-content:space-between;gap:24px;font-size:33px;line-height:1.2;font-weight:700}.step:not(:last-child):after{content:"";position:absolute;right:-29px;top:50%;width:30px;height:3px;background:#dfc78e}.step-no{font-size:30px;color:#e5ce91}
@@ -173,17 +198,23 @@ def composition_shell(comp_id, duration, body, css=SCENE_CSS):
 window.__timelines["{esc(comp_id)}"]=tl;tl.seek(0);</script></body></html>'''
 
 
-def scene_html(scene):
+def scene_html(scene, asset=None):
     sid, duration = scene['id'], scene['duration']
     audio_duration = scene.get('audio_duration', duration)
     label = {'intro':'GÓC NHÌN LÃNH ĐẠO', 'definition':'ĐIỀU CẦN HIỂU', 'comparison':'HAI GÓC NHÌN', 'numbered_list':'DẤU HIỆU', 'steps':'CÁC BƯỚC HÀNH ĐỘNG', 'quote':'GÓC SUY NGẪM', 'cta':'CÙNG PHÁT TRIỂN'}[scene['type']]
+    copy = f'<div class="scene-copy"><div class="label">{label}</div><h1 class="headline">{esc(scene["headline"])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>'
+    if asset:
+        photo = f'<figure class="scene-photo"><img src="../{esc(asset["output_path"])}" alt="{esc(asset["alt"])}"><figcaption>DƯƠNG MINH TRIẾT</figcaption></figure>'
+        scene_body = f'<div class="scene-body has-photo photo-{esc(asset["kind"])}">{copy}{photo}</div>'
+    else:
+        scene_body = f'<div class="scene-body">{copy.removeprefix("<div class=\"scene-copy\">").removesuffix("</div>")}</div>'
     body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
 <div class="brand"><img src="../assets/logo.png" alt="">DƯƠNG MINH TRIẾT</div><div class="watermark">duongminhtriet.com</div>
-<div class="scene-body"><div class="label">{label}</div><h1 class="headline">{esc(scene['headline'])}</h1><div class="goldline"></div>{visual_markup(scene)}</div>
+{scene_body}
 <div class="footer">NHÌN LẠI · HIỂU MÌNH · PHÁT TRIỂN</div><div class="clip scene-progress" id="{esc(sid)}-progress" data-start="0" data-duration="{duration:.3f}" data-track-index="1"></div><audio class="clip voice-audio" id="{esc(sid)}-voice" data-start="0" data-duration="{audio_duration:.3f}" data-track-index="2" src="../assets/{esc(scene.get('audio_filename', 'audio-00.wav'))}"></audio></div>'''
     timeline = f'''tl.fromTo("#{sid}-scene .scene-body",{{opacity:0,y:30}},{{opacity:1,y:0,duration:.55,ease:"power2.out",immediateRender:false}},.08);
 tl.from("#{sid}-scene .brand,#{sid}-scene .watermark,#{sid}-scene .footer",{{opacity:0,duration:.45}},.12);
-tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);
+tl.from("#{sid}-scene .concept,#{sid}-scene .list-card,#{sid}-scene .compare-card,#{sid}-scene .step,#{sid}-scene .quote,#{sid}-scene .concept-map,#{sid}-scene .cta-orbit,#{sid}-scene .scene-photo",{{opacity:0,y:18,duration:.5,stagger:.15,ease:"power2.out",immediateRender:false}},.45);
 tl.fromTo("#{sid}-progress",{{scaleX:0}},{{scaleX:1,duration:{duration:.3f},ease:"none"}},0);'''
     return composition_shell(sid, duration, body).replace('TIMELINE', timeline)
 
@@ -196,10 +227,12 @@ def group_html(comp_id, children, duration):
     return composition_shell(comp_id, duration, mounts).replace('TIMELINE', '')
 
 
-def build_compositions(scenes, total, out):
+def build_compositions(scenes, total, out, brand_assets=None):
     """Build a balanced 3×3 composition tree so every track stays reviewable."""
+    brand_assets = brand_assets or {}
     for scene in scenes:
-        (out/'compositions'/f'{scene["id"]}.html').write_text(scene_html(scene), encoding='utf-8')
+        asset = brand_assets.get(scene.get('asset_id'))
+        (out/'compositions'/f'{scene["id"]}.html').write_text(scene_html(scene, asset), encoding='utf-8')
     # Groups contain at most three scenes; chapters contain at most three groups;
     # the master contains at most three chapters (capacity: 27 scenes).
     groups = []
@@ -239,6 +272,14 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     assets = out/'assets'; assets.mkdir(parents=True, exist_ok=True)
     for src, name in [(logo, 'logo.png'), (ROOT/'assets/fonts/BeVietnamPro-Regular.ttf','regular.ttf'), (ROOT/'assets/fonts/BeVietnamPro-Bold.ttf','bold.ttf'), (ROOT/'vendor/gsap.min.js','gsap.min.js')]:
         shutil.copyfile(src, assets/name)
+    rendered_assets = {}
+    for asset_id in sorted({scene['asset_id'] for scene in data['scenes'] if 'asset_id' in scene}):
+        item = brand_asset(asset_id)
+        relative_path = Path('brand')/'thay-triet'/item['source_path'].name
+        destination = assets/relative_path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(item['source_path'], destination)
+        rendered_assets[asset_id] = dict(item, output_path=Path('assets')/relative_path)
     processed = []; cursor = 0; all_captions = []
     for i, scene in enumerate(data['scenes']):
         raw = out/f'voice-{i:02}.wav'; padded = assets/f'audio-{i:02}.wav'
@@ -265,7 +306,7 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
     for path in out.glob('voice-*'):
         path.unlink()
     (out/'compositions').mkdir(parents=True, exist_ok=True)
-    build_compositions(processed,cursor,out)
+    build_compositions(processed,cursor,out,rendered_assets)
     for i in range(len(all_captions) - 1):
         a, b, txt = all_captions[i]
         next_start = all_captions[i+1][0]
@@ -275,7 +316,7 @@ def prepare(data, out, voice, logo, voice_name='vi-VN-NamMinhNeural'):
             all_captions[i] = (a, next_start, txt)
     (out/'captions.srt').write_text('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{txt}\n' for i,(a,b,txt) in enumerate(all_captions,1)),encoding='utf-8')
     alignment = 'edge_sentence_boundaries_interpolated' if voice == 'edge' else 'estimated_proportional'
-    (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'duration':cursor,'fps':FPS,'subtitle_alignment':alignment,'scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration']} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
+    (out/'timeline.json').write_text(json.dumps({'job_id':data['job_id'],'duration':cursor,'fps':FPS,'subtitle_alignment':alignment,'scenes':[{'id':s['id'],'type':s['type'],'start':s['start'],'duration':s['duration'],'audio_duration':s['audio_duration'],'asset_id':s.get('asset_id')} for s in processed]}, ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'job_id':data['job_id'],'scenes':len(processed),'duration':round(cursor,3),'subtitle_alignment':alignment},ensure_ascii=False))
 
 

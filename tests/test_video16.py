@@ -81,8 +81,8 @@ class VideoTest(unittest.TestCase):
         output=m.scene_html(scene,width=1080,height=1920)
         self.assertIn('data-width="1080" data-height="1920"',output)
         self.assertIn('html,body,#root{width:1080px;height:1920px}',output)
-        self.assertIn('bottom:510px',output)
-        self.assertIn('left:130px;right:240px',output)
+        self.assertIn('bottom:700px',output)
+        self.assertIn('top:380px;left:130px;right:240px;bottom:700px',output)
         self.assertIn('.footer{display:none}',output)
         self.assertIn('flex-direction:column',output)
 

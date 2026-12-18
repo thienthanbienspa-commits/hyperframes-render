@@ -194,14 +194,14 @@ SCENE_CSS = '''
 SHORTS_CSS = '''
 html,body,#root{width:1080px;height:1920px}
 .brand{top:360px;left:130px;gap:14px;font-size:28px}.brand img{width:72px;height:72px}
-.watermark{top:360px;right:300px;font-size:28px}
+.watermark{display:none}
 .scene-body{top:460px;left:130px;right:300px;bottom:700px;display:flex;flex-direction:column;justify-content:center}
 .label{font-size:28px}.headline{font-size:64px;line-height:1.1;max-width:650px;margin:16px 0 22px}.goldline{width:100px;height:5px;margin-bottom:30px}
 .footer{display:none}
 .scene-body.has-photo{top:460px;left:130px;right:300px;bottom:700px;display:flex;flex-direction:column;justify-content:flex-start;gap:22px}
-.scene-body.has-photo .scene-copy{order:2}.scene-photo{order:1;width:100%;height:360px;margin:0;border-radius:24px}
-.photo-portrait .scene-photo{width:500px;max-width:100%;height:580px;aspect-ratio:.86;align-self:center}
-.photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{width:100%;max-width:940px;height:320px;align-self:center}
+.scene-body.has-photo .scene-copy{order:2}.scene-photo{order:1;width:100%;height:220px;margin:0;border-radius:24px;flex:0 0 auto}
+.photo-portrait .scene-photo{width:250px;max-width:100%;height:290px;aspect-ratio:.86;align-self:center;flex:0 0 290px}.photo-portrait .scene-photo img{object-position:center 20%}
+.photo-wide-stage-photo .scene-photo,.photo-training-photo .scene-photo{width:100%;max-width:940px;height:220px;align-self:center;flex:0 0 220px}.scene-body.type-steps .scene-photo{height:170px;flex-basis:170px}
 .scene-photo figcaption{display:none}
 .has-photo .headline{font-size:50px;line-height:1.08;margin:12px 0 16px}
 .has-photo .goldline{margin-bottom:20px}
@@ -239,7 +239,7 @@ def scene_html(scene, asset=None, width=1920, height=1080):
     copy_content = copy[len('<div class="scene-copy">'):-len('</div>')]
     if asset:
         photo = f'<figure class="scene-photo"><img src="../{esc(asset["output_path"])}" alt="{esc(asset["alt"])}"><figcaption>DƯƠNG MINH TRIẾT</figcaption></figure>'
-        scene_body = f'<div class="scene-body has-photo photo-{esc(asset["kind"])}">{copy}{photo}</div>'
+        scene_body = f'<div class="scene-body has-photo type-{esc(scene["type"])} photo-{esc(asset["kind"])}">{copy}{photo}</div>'
     else:
         scene_body = f'<div class="scene-body">{copy_content}</div>'
     body = f'''<div class="glow" data-layout-ignore="true"></div><div class="clip scene" id="{esc(sid)}-scene" data-start="0" data-duration="{duration:.3f}" data-track-index="0">
